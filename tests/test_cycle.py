@@ -164,7 +164,7 @@ def test_calibrate_Tt4():
 
     T_t4 = calibrate_Tt4(inputs, 0.67208 / 68631.6)
 
-    assert T_t4 == approx(1397.9, rel=1e-3)
+    assert T_t4 == approx(1396.92, rel=1e-3)
 
     inputs["T_t4"] = T_t4
     inputs["pi_f"] = solve_pi_f(inputs)
