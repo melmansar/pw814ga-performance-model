@@ -470,5 +470,23 @@ def off_design(inputs, ref, T_t4, guess):
         return [r1, r2, r3, r4], results
 
     x = fsolve(lambda x: engine(x)[0], guess)
+    residuals, results = engine(x)
 
-    return engine(x)[1], list(x)
+    if max(abs(r) for r in residuals) > 1e-6:
+
+        raise RuntimeError(f"Off design did not converge at T_t4 = {T_t4:.1f} K")
+        
+    return results, list(x)
+
+def throttle(inputs, ref, target_thrust, guess, low, high):
+
+    """Find the T_t4 that gives target_thrust, and the engine state there."""
+
+    def mismatch(T_t4):
+
+        result, x = off_design(inputs, ref, T_t4, guess)
+        return result["thrust"] - target_thrust
+
+    T_t4 = brentq(mismatch, low, high)
+
+    return off_design(inputs, ref, T_t4, guess)
