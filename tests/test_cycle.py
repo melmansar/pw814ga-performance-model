@@ -1,5 +1,5 @@
 from pytest import approx
-from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4
+from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4, off_design, reference_point
 
 def test_cycle_mattingly():
 
@@ -174,3 +174,56 @@ def test_calibrate_Tt4():
     fuel_flow = m_dot * r["f"] / (1 + inputs["alpha"])
 
     assert fuel_flow == approx(0.67208, rel=1e-5)
+
+def test_off_design_at_takeoff():
+    """At the takeoff Tt4, off design must give back the takeoff point.
+
+    The solver starts 3% away from the answer, so this checks that it
+    really converges, not just that it accepts the right answer.
+    """
+
+    inputs = { 
+        
+        "T0": 288.15,
+        "P0": 101325,
+        "gamma_c": 1.4,
+        "gamma_t": 1.33,
+        "cp_c": 1004.8,
+        "cp_t": 1155.6,
+        "H_b": 42.8e6,
+        "pi_f": 1.6,            # placeholder, solved below
+        "pi_booster": 2.4,
+        "OPR": 33.5597,
+        "alpha": 5.70668,
+        "T_t4": 1600,           # placeholder, calibrated below
+        "e_f": 0.89,
+        "e_c": 0.90,
+        "e_t": 0.89,
+        "eta_b": 0.99,
+        "eta_m": 0.99,
+        "pi_b": 0.95,
+        "pi_mixer": 0.98,
+        "pi_n": 0.995,
+            
+        }
+
+    thrust = 68631.586
+    fuel_flow = 0.6720777
+
+    inputs["T_t4"] = calibrate_Tt4(inputs, fuel_flow / thrust)
+    inputs["pi_f"] = solve_pi_f(inputs)
+    ref = reference_point(inputs, thrust)
+
+    # takeoff values of the 4 unknowns
+    tau_lpt_ref = ref["T_t5"] / ref["T_t45"]
+    exact = [ref["pi_f"], inputs["alpha"], tau_lpt_ref, ref["m_core"]]
+
+    # start 3% off
+    guess = [0.97 * v for v in exact]
+
+    result, x = off_design(inputs, ref, ref["T_t4"], guess)
+
+    assert result["thrust"] == approx(thrust, rel=1e-5)
+    assert result["fuel_flow"] == approx(fuel_flow, rel=1e-5)
+    assert result["pi_f"] == approx(ref["pi_f"], rel=1e-5)
+    assert result["alpha"] == approx(inputs["alpha"], rel=1e-5)

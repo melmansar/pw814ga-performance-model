@@ -1,5 +1,5 @@
 from src.components import *
-from scipy.optimize import brentq
+from scipy.optimize import brentq, fsolve
 
 def cycle(inputs):
 
@@ -350,5 +350,125 @@ def reference_point(inputs, thrust):
     ref["pi_f"] = inputs["pi_f"]
     ref["m_core"] = m_core
     ref["A9"] = A9
-    
+
     return ref
+
+def off_design(inputs, ref, T_t4, guess):
+
+    """Engine at a new Tt4 with fixed hardware (part power).
+
+    Method: Mattingly fixed area turbine assumptions (pp. 464 to 465):
+    HPT and LPT inlets choked with fixed areas, so tau_hpt and pi_hpt
+    keep their takeoff values; component efficiencies constant.
+
+    Mixer keeps Pt16 = Pt6. Nozzle area A9 fixed at its takeoff value.
+
+    Unknowns: pi_f, alpha, tau_lpt, m_core.
+
+    guess: starting values for the unknowns, e.g. the takeoff values.
+    """
+
+    T0, P0 = inputs["T0"], inputs["P0"]
+    gamma_c, gamma_t = inputs["gamma_c"], inputs["gamma_t"]
+    cp_c, cp_t = inputs["cp_c"], inputs["cp_t"]
+    e_f, e_c, e_t = inputs["e_f"], inputs["e_c"], inputs["e_t"]
+    eta_b, eta_m, H_b = inputs["eta_b"], inputs["eta_m"], inputs["H_b"]
+    pi_b, pi_mixer, pi_n = inputs["pi_b"], inputs["pi_mixer"], inputs["pi_n"]
+    R_c = (gamma_c - 1) / gamma_c * cp_c
+    R_t = (gamma_t - 1) / gamma_t * cp_t
+
+    def engine(x):
+
+        pi_f, alpha, tau_lpt, m_core = x
+
+        # fan
+        tau_f, eta_f = compress(pi_f, e_f, gamma_c)
+        T_t13 = T0 * tau_f
+        P_t13 = P0 * pi_f
+
+        # booster: same shaft as fan, so its temperature rise scales with the fan's
+
+        tau_booster = 1 + (ref["tau_booster"] - 1) * (tau_f - 1) / (ref["tau_f"] - 1)
+        pi_booster = tau_booster ** (gamma_c * e_c / (gamma_c - 1))
+        T_t25 = T_t13 * tau_booster
+        P_t25 = P_t13 * pi_booster
+
+        # HPC: from the HP power balance with tau_hpt fixed.
+        # f depends on T_t3 and T_t3 depends on f, so repeat a few times until both settle.
+
+        tau_hpt = ref["tau_hpt"]
+        f = ref["f"]
+
+        for _ in range(20):
+
+            tau_hpc = 1 + eta_m * (1 + f) * (cp_t / cp_c) * (T_t4 / T_t25) * (1 - tau_hpt)
+            T_t3 = T_t25 * tau_hpc
+            f = burner(T_t3, T_t4, cp_c, cp_t, eta_b, H_b)
+
+        pi_hpc = tau_hpc ** (gamma_c * e_c / (gamma_c - 1))
+        P_t3 = P_t25 * pi_hpc
+        P_t4 = P_t3 * pi_b
+
+        # HPT (fixed) and LPT (unknown tau_lpt)
+
+        T_t45 = T_t4 * tau_hpt
+        P_t45 = P_t4 * ref["pi_hpt"]
+        pi_lpt, eta_lpt = expand(tau_lpt, e_t, gamma_t)
+        T_t5 = T_t45 * tau_lpt
+        P_t5 = P_t45 * pi_lpt
+
+        # mixer
+
+        T_t6A, P_t6A, cp_6A, R_6A, gamma_6A = mixer(alpha_prime=alpha / (1 + f), T_t6=T_t5, T_t16=T_t13, cp_6=cp_t, cp_16=cp_c, R_6=R_t, R_16=R_c, P_t6=P_t5, pi_m=pi_mixer)
+
+        # nozzle (same logic as cycle_pw814ga)
+        P_t9 = P_t6A * pi_n
+
+        if P_t9 / P0 <= 1:
+
+            P_t9 = 1.0001 * P0   # keep the solver alive while it explores bad guesses
+
+        critical = ((gamma_6A + 1) / 2) ** (gamma_6A / (gamma_6A - 1))
+
+        if P_t9 / P0 < critical:
+
+            P9 = P0
+            M9, Tt_over_T9 = nozzle(P_t9 / P0, gamma_6A)
+
+        else:
+
+            P9 = P_t9 / critical
+            M9 = 1.0
+            Tt_over_T9 = (gamma_6A + 1) / 2
+
+        T9 = T_t6A / Tt_over_T9
+        V9 = M9 * (gamma_6A * R_6A * T9) ** 0.5
+        mfp9 = mass_flow_parameter(M9, gamma_6A, R_6A)
+        m_dot9 = m_core * (1 + f) + m_core * alpha
+
+        # the 4 rules (each should be 0)
+        r1 = m_core * (1 + f) / (ref["m_core"] * (1 + ref["f"])) - (P_t4 / ref["P_t4"]) * (ref["T_t4"] / T_t4)**0.5 # HPT
+        r2 = (cp_c * ((1 + alpha)*(T_t13 - T0) + (T_t25 - T_t13)) - eta_m * (1 + f) * cp_t * T_t45 * (1 - tau_lpt)) / 1e5   # LP spool power balance
+        r3 = P_t13 / P_t5 - 1   # mixer Pt16 = Pt6
+        r4 = (m_dot9 - ref["A9"] * P_t9 * mfp9 / T_t6A**0.5) / ref["m_core"]   # nozzle area fixed
+
+        thrust = m_dot9 * V9 + (P9 - P0) * ref["A9"]
+
+        results = {
+
+            "thrust": thrust, 
+            "fuel_flow": m_core * f,
+            "pi_f": pi_f, 
+            "alpha": alpha,
+            "m_core": m_core,
+            "T_t4": T_t4,
+            "T_t45": T_t45,
+            "OPR": P_t3 / P0
+            
+            }
+        
+        return [r1, r2, r3, r4], results
+
+    x = fsolve(lambda x: engine(x)[0], guess)
+
+    return engine(x)[1], list(x)
