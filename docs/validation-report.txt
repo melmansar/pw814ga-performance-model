@@ -62,33 +62,30 @@ VALIDATION REPORT: PW814GA PERFORMANCE MODEL
    beforehand.
    
 5. WHAT THE RESULTS MEAN
-   An 85% thrust level is close to the design point of 100% thrust.
-   Because of this, the small error seen at that operation point
-   is expected, and does not necessarily mean that the model is that
-   accurate.
+   85% thrust is close to the calibration point at 100% thrust, so
+   the small error there is expected and does not mean the model is
+   that accurate everywhere.
 
-   It can be seen that, as we move away from the design point, the size 
-   of the error grows, which is again expected since the assumptions
-   are most accurate at a 100% thrust level.
+   As thrust drops, the size of the error grows, which is also
+   expected, since the model's assumptions are most realistic near
+   100% thrust.
 
-   The results also show that the model overpredicts the fuel flow
-   at the idle condition. This actually contradicts expectations,
-   because it was assumed that engine components performed just as
-   well at lower operating condition when, in reality, they should
-   not perform as well. This means that the expected result is
-   that the model should underpredict fuel flow at idle. This may 
-   come from other inaccuracies within the model, notably
-   the constant specific heat assumption. The specific heat the model
-   uses for hot gases is a typical value used for engines at takeoff.
-   The specific heat at idle should in reality be much lower, so
-   significant inaccuracies can stem from this, in addition to other
-   assumptions which are much less robust at lower operating points,
-   such as the choked turbine assumption.
+   At 30% thrust the model underpredicts fuel flow. This fits the
+   constant efficiency assumption: real components lose efficiency
+   at part power, so the real engine burns more fuel than the model.
 
-   Real gas properties will be implemented into the model in the
-   near future. If the percent error at the idle operation point
-   shrinks, this would be a strong indication that the hypothesis
-   regarding the constant specific heat assumption is correct.
+   At idle the model overpredicts instead, which goes against that
+   expectation, so some other part of the model must push the other
+   way. I believe the main cause is the constant specific heat
+   assumption. The hot gas specific heat used is a typical value for
+   high temperatures, but at idle the turbine inlet temperature is
+   only 706 K, where the real specific heat is lower. A specific heat
+   that is too high makes the burner equation predict more fuel than
+   needed. Other assumptions are also less reliable at idle, such as
+   the turbine inlets staying choked.
+
+   I plan to add real gas properties to the model. If the idle error
+   shrinks, that would support the specific heat explanation.
 
 6. LIMITATIONS
    What the model leaves out:
