@@ -126,3 +126,152 @@ def cycle(inputs):
     }
 
     return results
+
+def cycle_pw814ga(inputs):
+
+    """Runs a full cycle analysis for a separate exhaust layout turbofan engine, in SI units.
+
+    Inputs:
+    - Freestream temperature, T0 [K]
+    - Freestream pressure, P0 [Pa]
+    - Engine bypass ratio, alpha
+    - Cold air specific heat ratio, gamma_c
+    - Hot exhaust specific heat ratio, gamma_t
+    - Cold air specific heat capacity, cp_c [J/(kg K)]
+    - Hot exhaust specific heat capacity, cp_t [J/(kg K)]
+    - Fan pressure ratio, pi_f
+    - Booster pressure ratio, pi_booster
+    - Compressor polytropic efficiency, e_c
+    - Fan polytropic efficiency, e_f
+    - Overall pressure ratio, OPR
+    - Turbine inlet stagnation temperature, T_t4 [K]
+    - Fuel heat of reaction, H_b [J/kg]
+    - Burner efficiency, eta_b
+    - Burner pressure ratio, pi_b
+    - Engine mechanical efficiency, eta_m
+    - Turbine polytropic efficiency, e_t
+    - Mixer pressure ratiom, pi_mixer
+    - Core nozzle pressure ratio, pi_n
+    """
+
+    T0 = inputs["T0"]
+    P0 = inputs["P0"]
+    alpha = inputs["alpha"]
+    gamma_c = inputs["gamma_c"]
+    gamma_t = inputs["gamma_t"]
+    cp_c = inputs["cp_c"]
+    cp_t = inputs["cp_t"]
+    pi_f = inputs["pi_f"]
+    pi_booster = inputs["pi_booster"]
+    e_c = inputs["e_c"]
+    e_f = inputs["e_f"]
+    OPR = inputs["OPR"]
+    T_t4 = inputs["T_t4"]
+    H_b = inputs["H_b"]
+    eta_b = inputs["eta_b"]
+    pi_b = inputs["pi_b"]
+    eta_m = inputs["eta_m"]
+    e_t = inputs["e_t"]
+    pi_mixer = inputs["pi_mixer"]
+    pi_n = inputs["pi_n"]
+
+    R_c = (gamma_c - 1) / gamma_c * cp_c
+    R_t = (gamma_t - 1) / gamma_t * cp_t
+
+    T_t2 = T0
+    P_t2 = P0
+
+    pi_hpc = OPR / (pi_f * pi_booster)
+
+    tau_booster, eta_booster = compress(pi_booster, e_c, gamma_c)
+    tau_f, eta_f = compress(pi_f, e_f, gamma_c)
+    tau_hpc, eta_hpc = compress(pi_hpc, e_c, gamma_c)
+
+    T_t13 = T_t2 * tau_f
+    T_t25 = T_t13 * tau_booster
+    T_t3 = T_t25 * tau_hpc
+
+    P_t13 = P_t2 * pi_f
+    P_t25 = P_t13 * pi_booster
+    P_t3 = P_t25 * pi_hpc
+
+    f = burner(T_t3, T_t4, cp_c, cp_t, eta_b, H_b)
+
+    P_t4 = P_t3 * pi_b
+
+    hpt_work = cp_c * (T_t3 - T_t25)
+
+    tau_hpt = turbine_tau(T_t4, f, cp_t, eta_m, hpt_work)
+
+    pi_hpt, eta_hpt = expand(tau_hpt, e_t, gamma_t)
+
+    T_t45 = T_t4 * tau_hpt
+    P_t45 = P_t4 * pi_hpt
+
+    lpt_work = cp_c * ((1 + alpha)*(T_t13 - T_t2) + (T_t25 - T_t13))
+
+    tau_lpt = turbine_tau(T_t45, f, cp_t, eta_m, lpt_work)
+    
+    pi_lpt, eta_lpt = expand(tau_lpt, e_t, gamma_t)
+    
+    T_t5 = T_t45 * tau_lpt
+    P_t5 = P_t45 * pi_lpt
+
+    T_t16 = T_t13
+    P_t16 = P_t13
+
+    T_t6A, P_t6A, cp_6A, R_6A, gamma_6A = mixer(alpha_prime = alpha / (1 + f), T_t6 = T_t5, T_t16 = T_t16, cp_6 = cp_t, cp_16 = cp_c, R_6 = R_t, R_16 = R_c, P_t6 = P_t5, pi_m = pi_mixer)
+
+    Pt9 = P_t6A * pi_n
+    critical = ((gamma_6A + 1) / 2) ** (gamma_6A / (gamma_6A - 1))
+
+    if Pt9 / P0 < critical:
+        choked = False
+        P9 = P0
+        M9, Tt_over_T9 = nozzle(Pt9 / P0, gamma_6A)
+    else:
+        choked = True
+        P9 = Pt9 / critical
+        M9 = 1.0
+        Tt_over_T9 = (gamma_6A + 1) / 2
+
+    T9 = T_t6A / Tt_over_T9
+    V9 = M9 * (gamma_6A * R_6A * T9) ** 0.5
+
+    specific_thrust = (1 + f/(1 + alpha)) * (V9 + R_6A*T9*(1 - P0/P9)/V9)
+
+    specific_fuel_consumption = f / ((1 + alpha) * specific_thrust)
+
+    results = {
+        # front end
+        "T_t13": T_t13,
+        "P_t13": P_t13,
+        "T_t25": T_t25,
+        "P_t25": P_t25,
+        "T_t3": T_t3,
+        "P_t3": P_t3,
+        # burner
+        "f": f,
+        "P_t4": P_t4,
+        # turbines
+        "T_t45": T_t45,
+        "P_t45": P_t45,
+        "T_t5": T_t5,
+        "P_t5": P_t5,
+        # mixer
+        "Pt16_over_Pt6": P_t16 / P_t5,
+        "T_t6A": T_t6A,
+        "P_t6A": P_t6A,
+        "gamma_6A": gamma_6A,
+        # nozzle
+        "choked": choked,
+        "M9": M9,
+        "T9": T9,
+        "V9": V9,
+        # performance
+        "specific_thrust": specific_thrust,
+        "specific_fuel_consumption": specific_fuel_consumption,
+    }
+
+
+    return results

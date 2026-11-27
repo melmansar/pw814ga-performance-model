@@ -135,3 +135,17 @@ every component the PW814GA shares with it (all except the mixer).
   e = 0.90 gives 84.2%). Holding polytropic efficiency fixed keeps
   the Week 4 pressure ratio trade study fair. Isentropic efficiency
   is still calculated and reported for each component.
+* Booster pressure ratio: nominal 2.4, range 2.0 to 2.8. No public
+  PW800 value. Mattingly Table 9-6 (p. 663) gives 2.0 to 3.5 for two
+  fan or low pressure compressor stages. Booster stages sit near the
+  hub behind the fan and turn slower, so they do less work per stage;
+  the lower half of the range was used. HPC pressure ratio follows as
+  33.56 / (fan core side ratio x booster ratio).
+* Component efficiencies and losses: Mattingly Table 6-2 (p. 363),
+  technology level 4 as nominal, level 3 as the low end of each range
+  (diffuser type A, cooled turbine, nozzle type D). The PW814GA was
+  certified in the 2010s, so level 4 is the best fit. Level 4 is the
+  highest in the table, so ranges only go down from nominal.
+  Nominal: pi_d_max 0.995, e_f 0.89, e_c 0.90, pi_b 0.95, eta_b 0.99,
+  e_t 0.89, pi_n 0.995. Table 6-2 also gives max Tt4 of 2000 K for
+  level 4, used as a sanity check on calibration.

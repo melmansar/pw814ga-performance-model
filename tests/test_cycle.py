@@ -1,5 +1,5 @@
 from pytest import approx
-from src.cycle import cycle
+from src.cycle import cycle, cycle_pw814ga
 
 def test_cycle_mattingly():
 
@@ -48,4 +48,54 @@ def test_cycle_mattingly():
 
 
     assert r["specific_thrust"] == approx(18.02 * 9.80665, rel=1e-3)    
-    assert r["specific_fuel_consumption"] == approx(0.6366 * 0.4535924 / (3600 * 4.448222), rel=1e-3)  
+    assert r["specific_fuel_consumption"] == approx(0.6366 * 0.4535924 / (3600 * 4.448222), rel=1e-3)
+
+def test_cycle_pw814ga_sanity():
+
+    """PW814GA cycle at sea level static with placeholder pi_f and Tt4.
+
+    Expected values come from an independent implementation of the same
+    equations (cross check, not validation).
+    
+    Inputs: Mattingly Table 6-2 level 4 (p. 363), databank UID 01P22PW141 (OPR, bypass ratio), booster from Table 9-6.
+
+    pi_f = 1.6 and Tt4 = 1600 K are placeholders until calibration.
+    """
+
+    inputs = {
+        "T0": 288.15,           # K, ISA sea level
+        "P0": 101325,           # Pa, ISA sea level
+        "gamma_c": 1.4,
+        "gamma_t": 1.33,
+        "cp_c": 1004.8,         # J/(kg K)
+        "cp_t": 1155.6,         # J/(kg K)
+        "H_b": 42.8e6,         # J/kg
+        "pi_f": 1.6,            # placeholder
+        "pi_booster": 2.4,
+        "OPR": 33.56,
+        "alpha": 5.707,
+        "T_t4": 1600,            # K, placeholder
+        "e_f": 0.89,
+        "e_c": 0.90,
+        "e_t": 0.89,
+        "eta_b": 0.99,
+        "eta_m": 0.99,
+        "pi_b": 0.95,
+        "pi_mixer": 0.98,           # placeholder, needs a source
+        "pi_n": 0.995,
+    }
+
+    r = cycle_pw814ga(inputs)
+
+    assert r["P_t3"] / inputs["P0"] == approx(33.56, rel=1e-6)
+    assert r["T_t3"] == approx(880.511, rel=1e-4)
+    assert r["f"] == approx(0.023794, rel=1e-4)
+    assert r["T_t45"] == approx(1224.185, rel=1e-4)
+    assert r["T_t5"] == approx(862.071, rel=1e-4)
+    assert r["P_t5"] == approx(196349.6, rel=1e-4)
+    assert r["T_t6A"] == approx(425.210, rel=1e-4)
+    assert r["Pt16_over_Pt6"] == approx(0.82567, rel=1e-4)
+    assert r["choked"] == True
+    assert r["V9"] == approx(376.640, rel=1e-4)
+    assert r["specific_thrust"] == approx(378.579, rel=1e-4)
+    assert r["specific_fuel_consumption"] == approx(9.3711e-6, rel=1e-4)
