@@ -148,3 +148,16 @@ def mixer(alpha_prime, T_t6, T_t16, cp_6, cp_16, R_6, R_16, P_t6, pi_m):
     P_t6A = P_t6 * pi_m
 
     return T_t6A, P_t6A, cp_6A, R_6A, gamma_6A
+
+def mass_flow_parameter(M, gamma, R):
+
+    """Mass flow parameter: m_dot = A * Pt * MFP / sqrt(T_t).
+
+    Inputs: Mach number M, ratio of specific heats gamma,
+    gas constant R [J/(kg K)].
+
+    Returns: MFP [kg K^0.5 / (N s)] in SI units.
+    
+    Source: Mattingly, Elements of Gas Turbine Propulsion, Eq. 2-76.
+    """
+    return M * (gamma / R)**0.5 * (1 + 0.5*(gamma - 1)*M**2) ** (-(gamma + 1) / (2*(gamma - 1)))

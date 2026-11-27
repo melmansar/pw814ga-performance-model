@@ -137,3 +137,9 @@ def test_mixer_hand_calc():
     assert gamma_6A == approx(1.3867, rel=1e-4)
     assert T_t6A == approx(471.05, rel=1e-4)
     assert P_t6A == approx(196000, rel=1e-4)
+
+def test_mass_flow_parameter_choked():
+
+    """At M = 1, gamma = 1.4, R = 287: sqrt(1.4/287) * 1.2**-3 = 0.040418."""
+    
+    assert mass_flow_parameter(1.0, 1.4, 287) == approx(0.040418, rel=1e-4)
