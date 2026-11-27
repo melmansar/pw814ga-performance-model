@@ -157,7 +157,7 @@ def mass_flow_parameter(M, gamma, R):
     gas constant R [J/(kg K)].
 
     Returns: MFP [kg K^0.5 / (N s)] in SI units.
-    
-    Source: Mattingly, Elements of Gas Turbine Propulsion, Eq. 2-76.
+
+    Source: Mattingly, Elements of Gas Turbine Propulsion, Eq. 3-13.
     """
     return M * (gamma / R)**0.5 * (1 + 0.5*(gamma - 1)*M**2) ** (-(gamma + 1) / (2*(gamma - 1)))

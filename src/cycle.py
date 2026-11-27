@@ -244,6 +244,8 @@ def cycle_pw814ga(inputs):
     T9 = T_t6A / Tt_over_T9
     V9 = M9 * (gamma_6A * R_6A * T9) ** 0.5
 
+    mfp9 = mass_flow_parameter(M9, gamma_6A, R_6A)
+
     specific_thrust = (1 + f/(1 + alpha)) * (V9 + R_6A*T9*(1 - P0/P9)/V9)
 
     specific_fuel_consumption = f / ((1 + alpha) * specific_thrust)
@@ -277,6 +279,14 @@ def cycle_pw814ga(inputs):
         # performance
         "specific_thrust": specific_thrust,
         "specific_fuel_consumption": specific_fuel_consumption,
+
+        "tau_f": tau_f,
+        "tau_booster": tau_booster,
+        "tau_hpt": tau_hpt,
+        "pi_hpt": pi_hpt,
+        "P_t9": P_t9,
+        "R_6A": R_6A,
+        "mfp9": mfp9,
     }
 
 
@@ -316,3 +326,29 @@ def calibrate_Tt4(inputs, target_S, low=1300, high=1800):
         return cycle_pw814ga(trial)["specific_fuel_consumption"] - target_S
 
     return brentq(mismatch, low, high)
+
+def reference_point(inputs, thrust):
+
+    """Takeoff values that the off design solver compares against.
+
+    inputs must already hold the calibrated T_t4 and solved pi_f.
+    thrust is the databank rated thrust [N].
+    """
+
+    r = cycle_pw814ga(inputs)
+    alpha = inputs["alpha"]
+
+    m_dot0 = thrust / r["specific_thrust"]          # total air [kg/s]
+    m_core = m_dot0 / (1 + alpha)                    # core air [kg/s]
+    m_dot9 = m_core * (1 + r["f"]) + m_core * alpha  # nozzle flow [kg/s]
+
+    # nozzle area from m = A * Pt * MFP / sqrt(Tt)
+    A9 = m_dot9 * r["T_t6A"]**0.5 / (r["P_t9"] * r["mfp9"])
+
+    ref = dict(r)            # keep all the takeoff results
+    ref["T_t4"] = inputs["T_t4"]
+    ref["pi_f"] = inputs["pi_f"]
+    ref["m_core"] = m_core
+    ref["A9"] = A9
+    
+    return ref

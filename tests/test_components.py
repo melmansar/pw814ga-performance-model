@@ -1,5 +1,6 @@
 from pytest import approx
 from src.components import *
+from src.cycle import *
 
 def test_freestream_mattingly():
 
@@ -141,5 +142,49 @@ def test_mixer_hand_calc():
 def test_mass_flow_parameter_choked():
 
     """At M = 1, gamma = 1.4, R = 287: sqrt(1.4/287) * 1.2**-3 = 0.040418."""
-    
+
     assert mass_flow_parameter(1.0, 1.4, 287) == approx(0.040418, rel=1e-4)
+
+def test_reference_point():
+
+    """Takeoff reference values for off design, cross checked against an
+    independent run. Uses full databank values: thrust 68631.586 N,
+    fuel flow 0.6720777 kg/s (UID 01P22PW141).
+    """
+
+    inputs = {
+        "T0": 288.15,
+        "P0": 101325,
+        "gamma_c": 1.4,
+        "gamma_t": 1.33,
+        "cp_c": 1004.8,
+        "cp_t": 1155.6,
+        "H_b": 42.8e6,
+        "pi_f": 1.6,            # placeholder, solved below
+        "pi_booster": 2.4,
+        "OPR": 33.5597,
+        "alpha": 5.70668,
+        "T_t4": 1600,           # placeholder, calibrated below
+        "e_f": 0.89,
+        "e_c": 0.90,
+        "e_t": 0.89,
+        "eta_b": 0.99,
+        "eta_m": 0.99,
+        "pi_b": 0.95,
+        "pi_mixer": 0.98,
+        "pi_n": 0.995,
+    }
+
+    thrust = 68631.586        # N
+    fuel_flow = 0.6720777     # kg/s
+
+    # 1. calibrate Tt4 and solve pi_f, same as in run_pw814ga.py
+    inputs["T_t4"] = calibrate_Tt4(inputs, fuel_flow / thrust)
+    inputs["pi_f"] = solve_pi_f(inputs)
+
+    # 2. build the reference point
+    ref = reference_point(inputs, thrust)
+
+    # 3. compare with the independent run
+    assert ref["m_core"] == approx(37.532, rel=1e-4)
+    assert ref["A9"] == approx(0.92979, rel=1e-4)
