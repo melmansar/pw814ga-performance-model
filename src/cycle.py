@@ -282,18 +282,37 @@ def cycle_pw814ga(inputs):
 
     return results
 
-def solve_pi_f(inputs, low=1.2, high=1.9):
+def solve_pi_f(inputs, low=1.05, high=2.5):
 
-    """Find the fan pressure ratio that makes Pt16 = Pt6 at the mixer.
+    """Find the fan pressure ratio that makes P_t16 = P_t6 at the mixer.
 
-    Mixer condition from Mattingly Eq. 7-91, p. 424.
+    Mixer condition from Mattingly Eq. 7-91, p. 424. If a trial pi_f
+    is so high that the nozzle pressure drops below ambient, that
+    pi_f is treated as too high (bypass pressure far above core).
     """
 
     def mismatch(pi_f):
-
-        trial = dict(inputs)          
+        trial = dict(inputs)
         trial["pi_f"] = pi_f
-        
-        return cycle_pw814ga(trial)["Pt16_over_Pt6"] - 1
+        try:
+            return cycle_pw814ga(trial)["Pt16_over_Pt6"] - 1
+        except ValueError:
+            return 1.0      # far too high: bypass swamps the core
+
+    return brentq(mismatch, low, high)
+
+def calibrate_Tt4(inputs, target_S, low=1300, high=1800):
+
+    """Find T_t4 so the model's specific fuel consumption (S) matches the databank at takeoff.
+
+    pi_f is re-solved for every Tt4 tried. The search starts above
+    the S minimum (about 1225 K) to pick the physical solution.
+    """
+
+    def mismatch(T_t4):
+        trial = dict(inputs)
+        trial["T_t4"] = T_t4
+        trial["pi_f"] = solve_pi_f(trial)
+        return cycle_pw814ga(trial)["specific_fuel_consumption"] - target_S
 
     return brentq(mismatch, low, high)

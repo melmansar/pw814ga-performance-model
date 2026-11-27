@@ -149,3 +149,12 @@ every component the PW814GA shares with it (all except the mixer).
   Nominal: pi_d_max 0.995, e_f 0.89, e_c 0.90, pi_b 0.95, eta_b 0.99,
   e_t 0.89, pi_n 0.995. Table 6-2 also gives max Tt4 of 2000 K for
   level 4, used as a sanity check on calibration.
+* Calibrated Tt4 = 1397 K is an effective value, not the real turbine
+  inlet temperature. The model has no cooling air, bleed or power
+  offtake, uses level 4 (best) efficiencies and constant cp, so it is
+  more efficient than the real engine and needs a lower Tt4 to match
+  the databank S. Expect Tt4 to rise when cooling air is added.
+* The databank S is matched at two Tt4 values, about 1135 K and
+  1397 K, because S has a minimum near 1225 K. The lower one needs
+  pi_f near 1.13 and a much larger engine, so it is rejected. The
+  calibration searches 1300 to 1800 K.
