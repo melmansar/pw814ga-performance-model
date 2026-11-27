@@ -50,7 +50,7 @@ def test_cycle_mattingly():
     assert r["specific_thrust"] == approx(18.02 * 9.80665, rel=1e-3)    
     assert r["specific_fuel_consumption"] == approx(0.6366 * 0.4535924 / (3600 * 4.448222), rel=1e-3)
 
-def test_cycle_pw814ga_sanity():
+def test_cycle_pw814ga_crosscheck():
 
     """PW814GA cycle at sea level static with placeholder pi_f and Tt4.
 

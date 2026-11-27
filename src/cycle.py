@@ -129,7 +129,7 @@ def cycle(inputs):
 
 def cycle_pw814ga(inputs):
 
-    """Runs a full cycle analysis for a separate exhaust layout turbofan engine, in SI units.
+    """Runs a full cycle analysis for the mixed exhaust PW814GA engine, in SI units.
 
     Inputs:
     - Freestream temperature, T0 [K]
@@ -150,7 +150,7 @@ def cycle_pw814ga(inputs):
     - Burner pressure ratio, pi_b
     - Engine mechanical efficiency, eta_m
     - Turbine polytropic efficiency, e_t
-    - Mixer pressure ratiom, pi_mixer
+    - Mixer pressure ratio, pi_mixer
     - Core nozzle pressure ratio, pi_n
     """
 
