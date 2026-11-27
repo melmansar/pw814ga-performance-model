@@ -1,5 +1,5 @@
 from pytest import approx
-from src.cycle import cycle, cycle_pw814ga
+from src.cycle import cycle, cycle_pw814ga, solve_pi_f
 
 def test_cycle_mattingly():
 
@@ -99,3 +99,37 @@ def test_cycle_pw814ga_crosscheck():
     assert r["V9"] == approx(376.640, rel=1e-4)
     assert r["specific_thrust"] == approx(378.579, rel=1e-4)
     assert r["specific_fuel_consumption"] == approx(9.3711e-6, rel=1e-4)
+
+def test_solve_pi_f():
+
+    """Solved fan pressure ratio balances the mixer pressures."""
+
+    inputs = {
+            "T0": 288.15,           # K, ISA sea level
+            "P0": 101325,           # Pa, ISA sea level
+            "gamma_c": 1.4,
+            "gamma_t": 1.33,
+            "cp_c": 1004.8,         # J/(kg K)
+            "cp_t": 1155.6,         # J/(kg K)
+            "H_b": 42.8e6,         # J/kg
+            "pi_f": 1.6,            # placeholder
+            "pi_booster": 2.4,
+            "OPR": 33.56,
+            "alpha": 5.707,
+            "T_t4": 1600,            # K, placeholder
+            "e_f": 0.89,
+            "e_c": 0.90,
+            "e_t": 0.89,
+            "eta_b": 0.99,
+            "eta_m": 0.99,
+            "pi_b": 0.95,
+            "pi_mixer": 0.98,           # placeholder, needs a source
+            "pi_n": 0.995,
+        }
+
+    pi_f = solve_pi_f(inputs)
+    inputs["pi_f"] = pi_f
+    r = cycle_pw814ga(inputs)
+
+    assert r["Pt16_over_Pt6"] == approx(1.0, rel=1e-6)
+    assert pi_f == approx(1.6817, rel=1e-4)

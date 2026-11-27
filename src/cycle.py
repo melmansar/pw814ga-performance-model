@@ -1,4 +1,5 @@
 from src.components import *
+from scipy.optimize import brentq
 
 def cycle(inputs):
 
@@ -222,16 +223,21 @@ def cycle_pw814ga(inputs):
 
     T_t6A, P_t6A, cp_6A, R_6A, gamma_6A = mixer(alpha_prime = alpha / (1 + f), T_t6 = T_t5, T_t16 = T_t16, cp_6 = cp_t, cp_16 = cp_c, R_6 = R_t, R_16 = R_c, P_t6 = P_t5, pi_m = pi_mixer)
 
-    Pt9 = P_t6A * pi_n
+    P_t9 = P_t6A * pi_n
+
+    if P_t9 / P0 < 1:
+
+        raise ValueError("Nozzle pressure below ambient: no flow possible")
+
     critical = ((gamma_6A + 1) / 2) ** (gamma_6A / (gamma_6A - 1))
 
-    if Pt9 / P0 < critical:
+    if P_t9 / P0 < critical:
         choked = False
         P9 = P0
-        M9, Tt_over_T9 = nozzle(Pt9 / P0, gamma_6A)
+        M9, Tt_over_T9 = nozzle(P_t9 / P0, gamma_6A)
     else:
         choked = True
-        P9 = Pt9 / critical
+        P9 = P_t9 / critical
         M9 = 1.0
         Tt_over_T9 = (gamma_6A + 1) / 2
 
@@ -275,3 +281,19 @@ def cycle_pw814ga(inputs):
 
 
     return results
+
+def solve_pi_f(inputs, low=1.2, high=1.9):
+
+    """Find the fan pressure ratio that makes Pt16 = Pt6 at the mixer.
+
+    Mixer condition from Mattingly Eq. 7-91, p. 424.
+    """
+
+    def mismatch(pi_f):
+
+        trial = dict(inputs)          
+        trial["pi_f"] = pi_f
+        
+        return cycle_pw814ga(trial)["Pt16_over_Pt6"] - 1
+
+    return brentq(mismatch, low, high)
