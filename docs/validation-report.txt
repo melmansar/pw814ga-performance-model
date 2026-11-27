@@ -1,0 +1,143 @@
+VALIDATION REPORT: PW814GA PERFORMANCE MODEL
+============================================
+
+1. WHAT WAS TESTED
+   The model was calibrated at one point only: takeoff, sea level
+   static (ICAO databank UID 01P22PW141, 68.63 kN and 0.6721 kg/s).
+   Two values were tuned to match it: turbine inlet temperature
+   (1397 K) and total inlet air mass flow (251.7 kg/s). Fan pressure
+   ratio was solved from the mixer pressure condition, not tuned, and
+   all other inputs came from textbook values (see assumptions log).
+   The model was then used to predict fuel flow at 85, 30 and 7%
+   thrust without any retuning. Tolerances are in section 3.
+
+2. METHOD
+   Off design points were solved using Mattingly's fixed area turbine
+   assumptions (pp. 464 to 465). The engine hardware was held fixed
+   and only turbine inlet temperature Tt4 was changed, the same way a
+   fuel control throttles a real engine. Tt4 was lowered until thrust
+   reached 85, 30 or 7% of takeoff, and the fuel flow was then read
+   off.
+
+   At each Tt4, four unknowns (fan pressure ratio, bypass ratio, LP
+   turbine temperature ratio and core mass flow) were solved together
+   so that four rules held:
+
+      - The HP turbine inlet is choked with a fixed area, so core flow
+        scales with Pt4 / sqrt(Tt4) compared with takeoff.
+      - The LP turbine provides exactly the work needed by the fan and
+        booster.
+      - The two mixer inlet stagnation pressures are equal.
+      - All the flow fits through the fixed nozzle exit area A9.
+
+   Takeoff values were saved as a reference to compare against.
+   Because both turbine inlets are choked, the HP turbine temperature
+   and pressure ratios stayed at their takeoff values. The booster is
+   on the same shaft as the fan, so its temperature rise was scaled
+   with the fan's. Polytropic efficiencies and pressure losses were
+   held constant; isentropic efficiencies changed with pressure
+   ratio. (Mattingly holds isentropic efficiencies constant instead.)
+
+3. TOLERANCES
+   Tolerances for fuel flow were set on 6 November 2026, before any
+   model code was written (see docs/problem-statement.txt and its
+   commit history): 5% at 85% thrust, 10% at 30% and 20% at 7%.
+   They loosen as thrust drops because the model's simplifications
+   (constant efficiencies, choked turbines, constant cp) are most
+   realistic near the calibration point at 100% thrust and get worse
+   further from it.
+
+4. RESULTS
+   Error = (model - databank) / databank. Positive means the model
+   predicts more fuel than the real engine.
+
+   Thrust             Tt4         Model fuel      Databank       Error      Tolerance     Result
+                      [K]         [kg/s]          [kg/s]
+   100% (68.63 kN)    1396.9      0.6721          0.6721         0.0%         -           calibrated
+    85% (58.34 kN)    1326.9      0.5566          0.5556        +0.2%        5%           pass
+    30% (20.59 kN)     964.1      0.1926          0.1983        -2.9%       10%           pass
+     7% (4.80 kN)      706.4      0.0741          0.0696        +6.5%       20%           pass
+
+   All three validation points are within the tolerances set
+   beforehand.
+   
+5. WHAT THE RESULTS MEAN
+   An 85% thrust level is close to the design point of 100% thrust.
+   Because of this, the small error seen at that operation point
+   is expected, and does not necessarily mean that the model is that
+   accurate.
+
+   It can be seen that, as we move away from the design point, the size 
+   of the error grows, which is again expected since the assumptions
+   are most accurate at a 100% thrust level.
+
+   The results also show that the model overpredicts the fuel flow
+   at the idle condition. This actually contradicts expectations,
+   because it was assumed that engine components performed just as
+   well at lower operating condition when, in reality, they should
+   not perform as well. This means that the expected result is
+   that the model should underpredict fuel flow at idle. This may 
+   come from other inaccuracies within the model, notably
+   the constant specific heat assumption. The specific heat the model
+   uses for hot gases is a typical value used for engines at takeoff.
+   The specific heat at idle should in reality be much lower, so
+   significant inaccuracies can stem from this, in addition to other
+   assumptions which are much less robust at lower operating points,
+   such as the choked turbine assumption.
+
+   Real gas properties will be implemented into the model in the
+   near future. If the percent error at the idle operation point
+   shrinks, this would be a strong indication that the hypothesis
+   regarding the constant specific heat assumption is correct.
+
+6. LIMITATIONS
+   What the model leaves out:
+   * No turbine cooling air, bleed air or power offtake. A real
+     engine sends some compressor air around the burner to cool the
+     turbine, and also supplies cabin air and drives generators.
+     Leaving these out makes the model more efficient than the real
+     engine, which is one reason the calibrated Tt4 (1397 K) is an
+     effective value and lower than the real turbine inlet
+     temperature.
+   * Constant specific heats. cp and gamma are fixed for cold air and
+     for hot gas, when in reality they change with temperature. This
+     matters most far from takeoff, and is my leading explanation for
+     the overprediction at idle (section 5).
+   * No pressure loss in the inlet or the bypass duct.
+
+   What the model simplifies:
+   * Component efficiencies and pressure losses are held constant at
+     every power setting. Real components lose efficiency at part
+     power, which the model cannot capture without component maps.
+   * Both turbine inlets are assumed choked at every power setting.
+     This is reasonable near takeoff but less certain at idle.
+   * The mixer uses a single assumed pressure loss, and the two
+     mixer inlet stagnation pressures are assumed equal at every
+     power setting. A full momentum balance would be more accurate.
+
+   Where the inputs come from:
+   * Component efficiencies and losses are typical textbook values
+     (Mattingly Table 6-2, level 4), not PW814GA data.
+   * The booster pressure ratio is a textbook range (Mattingly
+     Table 9-6), not real data.
+   * The mixer pressure loss (0.98) does not yet have a source.
+
+   What the results can and cannot show:
+   * Only sea level static points were validated. The model has not
+     been checked at altitude or in cruise.
+   * Small errors do not prove every assumption is right, because
+     errors from different assumptions can partly cancel. The Monte
+     Carlo study (to come) will show how much the results depend on
+     the uncertain inputs.
+
+7. HOW TO REPRODUCE
+   The results above were produced by commit 3076859.
+
+     git clone https://github.com/melmansar/pw814ga-performance-model.git
+     cd pw814ga-performance-model
+     git checkout 3076859
+     pip install -r requirements.txt
+     python run_pw814ga.py
+
+   The last three lines of the output are the validation results in
+   section 4. To run the unit tests: python -m pytest
