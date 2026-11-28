@@ -1,5 +1,5 @@
 from pytest import approx
-from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4, off_design, reference_point
+from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4, off_design, reference_point, throttle
 
 def test_cycle_mattingly():
 
@@ -227,3 +227,53 @@ def test_off_design_at_takeoff():
     assert result["fuel_flow"] == approx(fuel_flow, rel=1e-5)
     assert result["pi_f"] == approx(ref["pi_f"], rel=1e-5)
     assert result["alpha"] == approx(inputs["alpha"], rel=1e-5)
+
+def test_validation_regression():
+
+    """Locks in the validation results from commit 3076859
+    (constant cp, no cooling air, Mattingly fixed area turbine method).
+
+    If a model change moves these, this test fails on purpose: update
+    the numbers here and in docs/validation-report.txt together.
+    """
+
+    inputs = { 
+            
+            "T0": 288.15,
+            "P0": 101325,
+            "gamma_c": 1.4,
+            "gamma_t": 1.33,
+            "cp_c": 1004.8,
+            "cp_t": 1155.6,
+            "H_b": 42.8e6,
+            "pi_f": 1.6,            # placeholder, solved below
+            "pi_booster": 2.4,
+            "OPR": 33.5597,
+            "alpha": 5.70668,
+            "T_t4": 1600,           # placeholder, calibrated below
+            "e_f": 0.89,
+            "e_c": 0.90,
+            "e_t": 0.89,
+            "eta_b": 0.99,
+            "eta_m": 0.99,
+            "pi_b": 0.95,
+            "pi_mixer": 0.98,
+            "pi_n": 0.995,
+                
+            }
+
+    thrust = 68631.586
+    inputs["T_t4"] = calibrate_Tt4(inputs, 0.6720777 / thrust)
+    inputs["pi_f"] = solve_pi_f(inputs)
+    ref = reference_point(inputs, thrust)
+
+    x = [ref["pi_f"], inputs["alpha"], ref["T_t5"] / ref["T_t45"], ref["m_core"]]
+    T_high = ref["T_t4"]
+    expected = {0.85: 0.55657, 0.30: 0.19256, 0.07: 0.074142}
+
+    for fraction, fuel_expected in expected.items():
+
+        result, x = throttle(inputs, ref, fraction * thrust, x, 600, T_high)
+        T_high = result["T_t4"]
+
+        assert result["fuel_flow"] == approx(fuel_expected, rel=1e-4)
