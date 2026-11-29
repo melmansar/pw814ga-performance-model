@@ -178,7 +178,7 @@ def compress_real(T_t_in, pi, e, f=0):
     Returns: Exit stagnation temperature [K] T_t_out,
     device isentropic efficiency eta.
     
-    Source: Mattingly, Elements of Gas Turbine Propulsion.
+    Source: Mattingly Eqs. 6-30 and 6-33, pp. 365 to 366; tested against Example 6-2.
     """
 
     phi_out = phi(T_t_in, f) + R_gas(f) / e * math.log(pi)
@@ -190,3 +190,29 @@ def compress_real(T_t_in, pi, e, f=0):
     eta = (h(T_t_out_ideal, f) - h(T_t_in, f)) / (h(T_t_out, f) - h(T_t_in, f))
 
     return T_t_out, eta 
+
+def expand_real(T_t_in, T_t_out, e, f):
+
+    """Calculates turbine pressure ratio and
+    isentropic efficiency using real gas properties.
+        
+    Inputs: Inlet stagnation temperature [K] T_t_in,
+    exit stagnation temperature [K] T_t_out,
+    device polytropic efficiency e, 
+    fuel fraction f
+        
+    Returns: Turbine pressure ratio pi,
+    device isentropic efficiency eta.
+        
+    Source: Mattingly Eqs. 6-30 and 6-39, pp. 365 to 367; tested against Example 6-3.
+    """
+
+    log_pi = (phi(T_t_out, f) - phi(T_t_in, f)) / (e * R_gas(f))
+    pi = math.exp(log_pi)
+
+    phi_out_ideal = phi(T_t_in, f) + R_gas(f) * math.log(pi)
+    T_t_out_ideal = T_from_phi(phi_out_ideal, f)
+
+    eta = (h(T_t_out, f) - h(T_t_in, f)) / (h(T_t_out_ideal, f) - h(T_t_in, f))
+
+    return pi, eta

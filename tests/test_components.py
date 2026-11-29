@@ -199,3 +199,18 @@ def test_compress_real():
 
     assert T_t3 == approx(695.51, rel=1e-4)
     assert eta_c == approx(0.8586, rel=1e-3)
+
+def test_expand_real():
+
+    """Tests the real expansion function using real gas
+    properties with known inputs and outputs.
+    """
+
+    f = 0.0338
+    T_t4 = 3000 / 1.8
+    T_t5 = T_from_h(h(T_t4, f) - 100 * 2326, f)
+
+    pi_t, eta_t = expand_real(T_t_in = T_t4, T_t_out = T_t5, e = 0.9, f = f)
+
+    assert pi_t == approx(0.5650, rel=1e-3)
+    assert eta_t == approx(0.9057, rel=1e-3)
