@@ -279,7 +279,7 @@ def nozzle_real(P_t, T_t, P0, f):
     if the nozzle is choked or not (choked = 1 or 0)
     nozzle mass flux mass_flux.
                 
-    Source: Mattingly Eqs. 6-36, p. 366.
+    Source: Mattingly Eqs. 6-42, p. 368.
     """
 
     T_star, crit_ratio = nozzle_critical(T_t, f)
@@ -302,5 +302,32 @@ def nozzle_real(P_t, T_t, P0, f):
     mass_flux = P9 / (R_gas(f) * T9) * V9
 
     return V9, T9, P9, choked, mass_flux
+
+def mixer_real(alpha, f, T_t5, T_t16, P_t5, pi_m):
+
+    """Calculates mixer exit properties
+    using real gas properties.
+                    
+    Inputs: Bypass ratio alpha,
+    fuel-to-air ratio f,
+    core flow stagnation temperature [K] T_t5,
+    bypass flow stagnation temperature [K] T_t16,
+    core flow stagnation pressure [Pa] P_t5,
+    mixer pressure ratio pi_m.
+                    
+    Returns: mixed flow stagnation temperature [K] T_t6A,
+    mixed flow stagnation pressure [Pa] P_t6A,
+    mixed flow fuel-to-air ratio f_6A.
+                    
+    Source: Mattingly Eqs. 7-74 and 2-72 using
+    P_t6A = P_t5 * pi_m simplification.
+    """
+
+    f_6A = f / (1 + alpha)
+    h_6A = ((1 + f) * h(T_t5, f) + alpha * h(T_t16, 0)) / (1 + f + alpha)
+    T_t6A = T_from_h(h_6A, f_6A)
+    P_t6A = P_t5 * pi_m
+
+    return T_t6A, P_t6A, f_6A
 
 

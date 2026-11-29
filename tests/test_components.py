@@ -264,8 +264,59 @@ def test_nozzle_real_choked():
     V9, T9, P9, choked, mass_flux = nozzle_real(3 * 101325, 900, 101325, f)
     R = R_gas(f)
     gamma = cp(T9, f) / (cp(T9, f) - R)
-    
+
     assert choked == True
     assert P9 > 101325
     assert V9 == approx((gamma * R * T9) ** 0.5, rel=1e-6)
 
+def test_mixer_real_nobypass():
+
+    """Checks real mixer function under no
+    bypass condition."""
+
+    alpha=0
+    f=0.02
+    T_t5=900
+    T_t16=330
+    P_t5 = 0
+    pi_m = 0
+
+    T_t6A, P_t6A, f_6A = mixer_real(alpha, f, T_t5, T_t16, P_t5, pi_m)
+
+    assert T_t6A == approx(900, rel = 1e-4)
+    assert f_6A == approx(0.02, rel = 1e-3)
+
+def test_mixer_real_equaltemp():
+
+    """Checks real mixer function under equal
+    flow temperatures condition."""
+
+    alpha=5
+    f=0
+    T_t5=500
+    T_t16=500
+    P_t5 = 0
+    pi_m = 0
+
+    T_t6A, P_t6A, f_6A = mixer_real(alpha, f, T_t5, T_t16, P_t5, pi_m)
+
+    assert T_t6A == approx(T_t5, rel = 1e-5)
+
+def test_mixer_real_energybalance():
+
+    """Checks real mixer function via
+    energy balance condition."""
+
+    alpha=5.7
+    f=0.016
+    T_t5=860
+    T_t16=330
+    P_t5 = 0
+    pi_m = 0
+
+    T_t6A, P_t6A, f_6A = mixer_real(alpha, f, T_t5, T_t16, P_t5, pi_m)
+
+    energy_in = (1 + f) * h(T_t5, f) + alpha * h(T_t16, 0)
+    energy_out = (1 + f + alpha) * h(T_t6A, f_6A)
+    assert energy_in == approx(energy_out, rel=1e-8)
+    assert 330 < T_t6A < 860
