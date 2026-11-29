@@ -216,7 +216,7 @@ def test_expand_real():
     assert eta_t == approx(0.9057, rel=1e-3)
 
 def test_burner_real_energy_balance():
-    
+
     """Energy in = energy out with the f from burner_real
     (Mattingly Eq. 6-35, p. 366).
     """
@@ -230,3 +230,13 @@ def test_burner_real_energy_balance():
 
     assert energy_in == approx(energy_out, rel=1e-8)
     assert 0.015 < f < 0.035
+
+def test_nozzle_critical():
+
+    """Tests critical nozzle function."""
+
+    T_star, Pt_over_P_star = nozzle_critical(T_t = 300, f = 0)
+
+    assert T_star / 300 == approx(0.833, rel = 2e-3)
+    assert Pt_over_P_star == approx(1.893, rel = 2e-3)
+

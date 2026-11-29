@@ -229,16 +229,35 @@ def burner_real(T_t_in, T_t_out, eta_b, H_b):
             
     Returns: fuel-to-air ratio f.
             
-    Source: Mattingly Eqs. 6-36, pp. 366.
+    Source: Mattingly Eqs. 6-36, p. 366.
     """
 
     f = 0.02
     f_guess = 1
 
-    while abs(f_guess - f) / f_guess > 1e-16:
+    while abs(f_guess - f) / f_guess > 1e-12:
 
         f_guess = f
 
         f = (h(T_t_out, f_guess) - h(T_t_in, 0)) / (eta_b * H_b - h(T_t_out, f))
 
     return f
+
+def nozzle_critical(T_t, f):
+
+    """Throat temperature and critical pressure ratio Pt/P* for
+    real gas (exit Mach = 1). Returns T_star, Pt_over_P_star.
+    """
+    R = R_gas(f)
+
+    def mismatch(T):
+
+        cp_T = cp(T, f)
+        gamma = cp_T / (cp_T - R)
+
+        return 2 * (h(T_t, f) - h(T, f)) - gamma * R * T
+
+    T_star = brentq(mismatch, 0.6 * T_t, T_t - 1e-6)
+    Pt_over_P_star = math.exp((phi(T_t, f) - phi(T_star, f)) / R)
+    
+    return T_star, Pt_over_P_star
