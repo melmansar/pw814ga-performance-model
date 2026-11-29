@@ -204,7 +204,7 @@ def expand_real(T_t_in, T_t_out, e, f):
     Returns: Turbine pressure ratio pi,
     device isentropic efficiency eta.
         
-    Source: Mattingly Eqs. 6-30 and 6-39, pp. 365 to 367; tested against Example 6-3.
+    Source: Mattingly Eqs. 6-39 and 6-41, pp. 365 to 367; tested against Example 6-3.
     """
 
     log_pi = (phi(T_t_out, f) - phi(T_t_in, f)) / (e * R_gas(f))
@@ -216,3 +216,29 @@ def expand_real(T_t_in, T_t_out, e, f):
     eta = (h(T_t_out, f) - h(T_t_in, f)) / (h(T_t_out_ideal, f) - h(T_t_in, f))
 
     return pi, eta
+
+def burner_real(T_t_in, T_t_out, eta_b, H_b):
+
+    """Calculates fuel-to-air ratio f
+    using real gas properties.
+            
+    Inputs: Inlet stagnation temperature [K] T_t_in,
+    exit stagnation temperature [K] T_t_out,
+    burner efficiency eta_b, 
+    fuel heat of reaction, H_b
+            
+    Returns: fuel-to-air ratio f.
+            
+    Source: Mattingly Eqs. 6-36, pp. 366.
+    """
+
+    f = 0.02
+    f_guess = 1
+
+    while abs(f_guess - f) / f_guess > 1e-16:
+
+        f_guess = f
+
+        f = (h(T_t_out, f_guess) - h(T_t_in, 0)) / (eta_b * H_b - h(T_t_out, f))
+
+    return f

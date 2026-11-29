@@ -214,3 +214,19 @@ def test_expand_real():
 
     assert pi_t == approx(0.5650, rel=1e-3)
     assert eta_t == approx(0.9057, rel=1e-3)
+
+def test_burner_real_energy_balance():
+    
+    """Energy in = energy out with the f from burner_real
+    (Mattingly Eq. 6-35, p. 366).
+    """
+    T_t3, T_t4 = 880, 1400
+    eta_b, H = 0.99, 42.8e6
+
+    f = burner_real(T_t3, T_t4, eta_b, H)
+
+    energy_in = h(T_t3, 0) + f * eta_b * H
+    energy_out = (1 + f) * h(T_t4, f)
+
+    assert energy_in == approx(energy_out, rel=1e-8)
+    assert 0.015 < f < 0.035
