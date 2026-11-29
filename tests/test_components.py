@@ -240,3 +240,32 @@ def test_nozzle_critical():
     assert T_star / 300 == approx(0.833, rel = 2e-3)
     assert Pt_over_P_star == approx(1.893, rel = 2e-3)
 
+def test_nozzle_real_unchoked():
+
+    """Air at 300 K, Pt/P0 = 1.5: close to the constant cp answer
+    (T9 = 267.18 K, V9 = 256.77 m/s with gamma = 1.4, cp = 1004.5).
+    """
+
+    V9, T9, P9, choked, mass_flux = nozzle_real(1.5 * 101325, 300, 101325, 0)
+
+    assert choked == False
+    assert P9 == approx(101325)
+    assert T9 == approx(267.18, rel=1e-3)
+    assert V9 == approx(256.77, rel=1e-3)
+
+
+def test_nozzle_real_choked():
+
+    """Pt/P0 = 3 is above critical, so the exit is at Mach 1:
+    exit speed must equal the speed of sound at T9.
+    """
+
+    f = 0.02
+    V9, T9, P9, choked, mass_flux = nozzle_real(3 * 101325, 900, 101325, f)
+    R = R_gas(f)
+    gamma = cp(T9, f) / (cp(T9, f) - R)
+    
+    assert choked == True
+    assert P9 > 101325
+    assert V9 == approx((gamma * R * T9) ** 0.5, rel=1e-6)
+

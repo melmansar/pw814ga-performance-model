@@ -259,5 +259,48 @@ def nozzle_critical(T_t, f):
 
     T_star = brentq(mismatch, 0.6 * T_t, T_t - 1e-6)
     Pt_over_P_star = math.exp((phi(T_t, f) - phi(T_star, f)) / R)
-    
+
     return T_star, Pt_over_P_star
+
+def nozzle_real(P_t, T_t, P0, f):
+
+    """Calculates nozzle exit properties,
+    mass flux, and determines if the nozzle
+    is choked using real gas properties.
+                
+    Inputs: Stagnation pressure [Pa] P_t,
+    stagnation temperature [K] T_t,
+    outside static pressure [Pa] P0, 
+    fuel-to-air ratio f
+                
+    Returns: exit velocity [m/s] V9,
+    exit static temperature [K] T9,
+    exit static pressure [Pa] P9,
+    if the nozzle is choked or not (choked = 1 or 0)
+    nozzle mass flux mass_flux.
+                
+    Source: Mattingly Eqs. 6-36, p. 366.
+    """
+
+    T_star, crit_ratio = nozzle_critical(T_t, f)
+
+    if P_t / P0 >= crit_ratio:
+
+        choked = 1
+        T9 = T_star
+        P9 = P_t / crit_ratio
+        V9 = math.sqrt(2 * (h(T_t, f) - h(T9, f)))
+
+    else:
+
+        choked = 0
+        P9 = P0
+        phi_9 = phi(T_t, f) - R_gas(f) * math.log(P_t / P0)
+        T9 = T_from_phi(phi_9, f)
+        V9 = math.sqrt(2 * (h(T_t, f) - h(T9, f)))
+
+    mass_flux = P9 / (R_gas(f) * T9) * V9
+
+    return V9, T9, P9, choked, mass_flux
+
+
