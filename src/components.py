@@ -1,3 +1,6 @@
+from src.gas_properties import *
+import math
+
 def freestream(M0, gamma_cold):
 
     """Ram pressure and temperature ratios of incoming air
@@ -161,3 +164,29 @@ def mass_flow_parameter(M, gamma, R):
     Source: Mattingly, Elements of Gas Turbine Propulsion, Eq. 3-13.
     """
     return M * (gamma / R)**0.5 * (1 + 0.5*(gamma - 1)*M**2) ** (-(gamma + 1) / (2*(gamma - 1)))
+
+def compress_real(T_t_in, pi, e, f=0):
+
+    """Calculates exit stagnation temperature and device
+    isentropic efficiency using real gas properties.
+    
+    Inputs: Inlet stagnation temperature [K] T_t_in,
+    device pressure ratio pi, device polytropic
+    efficiency e, fuel fraction f (default to 0 since
+    only pure air goes through compression devices)
+    
+    Returns: Exit stagnation temperature [K] T_t_out,
+    device isentropic efficiency eta.
+    
+    Source: Mattingly, Elements of Gas Turbine Propulsion.
+    """
+
+    phi_out = phi(T_t_in, f) + R_gas(f) / e * math.log(pi)
+    T_t_out = T_from_phi(phi_out, f)
+
+    phi_out_ideal = phi(T_t_in, f) + R_gas(f) * math.log(pi)
+    T_t_out_ideal = T_from_phi(phi_out_ideal, f)
+
+    eta = (h(T_t_out_ideal, f) - h(T_t_in, f)) / (h(T_t_out, f) - h(T_t_in, f))
+
+    return T_t_out, eta 

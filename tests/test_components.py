@@ -188,3 +188,14 @@ def test_reference_point():
     # 3. compare with the independent run
     assert ref["m_core"] == approx(37.532, rel=1e-4)
     assert ref["A9"] == approx(0.92979, rel=1e-4)
+
+def test_compress_real():
+
+    """Tests the real compression function using real gas
+    properties with known inputs and outputs.
+    """
+
+    T_t3, eta_c = compress_real(T_t_in = 300, pi = 15, e = 0.9)
+
+    assert T_t3 == approx(695.51, rel=1e-4)
+    assert eta_c == approx(0.8586, rel=1e-3)
