@@ -36,3 +36,20 @@ def test_R_sanity():
     """
 
     assert R_gas(0) == approx(287.0, rel=1e-4)
+
+def test_T_from_h_round_trip():
+
+    """Going T -> h -> T returns the starting temperature."""
+
+    for T, f in [(300, 0), (900, 0.02), (1600, 0.03)]:
+
+        assert T_from_h(h(T, f), f) == approx(T, rel=1e-8)
+
+
+def test_T_from_phi_round_trip():
+
+    """Going T -> phi -> T returns the starting temperature."""
+
+    for T, f in [(300, 0), (900, 0.02), (1600, 0.03)]:
+        
+        assert T_from_phi(phi(T, f), f) == approx(T, rel=1e-8)

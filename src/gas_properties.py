@@ -8,6 +8,7 @@ Inputs: T in K, f = fuel/air ratio (0 for air). Outputs in SI.
 """
 
 import math
+from scipy.optimize import brentq
 
 # Mattingly Table 2-4, p. 106. T in deg R, cp in Btu/(lbm R)
 AIR = [2.5020051e-1, -5.1536879e-5, 6.5519486e-8, -6.7178376e-12,
@@ -82,3 +83,16 @@ def R_gas(f):
     """
 
     return 1.9857117 / (28.97 - 0.946186 * f) * 4186.8
+
+def T_from_h(h_target, f):
+
+    """Temperature [K] whose enthalpy is h_target [J/kg]."""
+
+    return brentq(lambda T: h(T, f) - h_target, 170, 2200)
+
+
+def T_from_phi(phi_target, f):
+
+    """Temperature [K] whose entropy function is phi_target [J/(kg K)]."""
+    
+    return brentq(lambda T: phi(T, f) - phi_target, 170, 2200)
