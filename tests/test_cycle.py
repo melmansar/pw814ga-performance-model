@@ -324,7 +324,7 @@ def test_cycle_pw814ga_real():
     assert r["specific_thrust"] == approx(407.775, rel=1e-4)
     assert r["specific_fuel_consumption"] == approx(8.4633e-6, rel=1e-4)
 
-def tes_reference_point_real():
+def test_reference_point_real():
 
     """Tests real gas properties reference point function.
     """
@@ -350,7 +350,13 @@ def tes_reference_point_real():
                     
     }
 
-    ref = reference_point_real(inputs, 68631.586)
+    thrust = 68631.586
+    fuel_flow = 0.6720777
+
+    inputs["T_t4"] = calibrate_Tt4(inputs, fuel_flow / thrust, cycle_func=cycle_pw814ga_real)
+    inputs["pi_f"] = solve_pi_f(inputs, cycle_func=cycle_pw814ga_real)
+
+    ref = reference_point_real(inputs, thrust)
 
     assert ref["T_t4"] == approx(1578.42, rel=1e-5)
     assert ref["m_core"] == approx(30.0000, rel=1e-4)
