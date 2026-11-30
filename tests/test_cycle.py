@@ -1,5 +1,5 @@
 from pytest import approx
-from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4, off_design, reference_point, throttle, cycle_pw814ga_real
+from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4, off_design, reference_point, throttle, cycle_pw814ga_real, reference_point_real
 
 def test_cycle_mattingly():
 
@@ -12,6 +12,7 @@ def test_cycle_mattingly():
     """
 
     inputs = {
+
         "M0": 0.8,
         "T0": 390 / 1.8,              
         "gamma_c": 1.4,
@@ -34,6 +35,7 @@ def test_cycle_mattingly():
         "pi_c": 36,
         "pi_f": 1.7,
         "alpha": 8,
+
     }
 
     r = cycle(inputs)
@@ -63,6 +65,7 @@ def test_cycle_pw814ga_crosscheck():
     """
 
     inputs = {
+
         "T0": 288.15,           # K, ISA sea level
         "P0": 101325,           # Pa, ISA sea level
         "gamma_c": 1.4,
@@ -83,6 +86,7 @@ def test_cycle_pw814ga_crosscheck():
         "pi_b": 0.95,
         "pi_mixer": 0.98,           # placeholder, needs a source
         "pi_n": 0.995,
+
     }
 
     r = cycle_pw814ga(inputs)
@@ -105,27 +109,29 @@ def test_solve_pi_f():
     """Solved fan pressure ratio balances the mixer pressures."""
 
     inputs = {
-            "T0": 288.15,           # K, ISA sea level
-            "P0": 101325,           # Pa, ISA sea level
-            "gamma_c": 1.4,
-            "gamma_t": 1.33,
-            "cp_c": 1004.8,         # J/(kg K)
-            "cp_t": 1155.6,         # J/(kg K)
-            "H_b": 42.8e6,         # J/kg
-            "pi_f": 1.6,            # placeholder
-            "pi_booster": 2.4,
-            "OPR": 33.56,
-            "alpha": 5.707,
-            "T_t4": 1600,            # K, placeholder
-            "e_f": 0.89,
-            "e_c": 0.90,
-            "e_t": 0.89,
-            "eta_b": 0.99,
-            "eta_m": 0.99,
-            "pi_b": 0.95,
-            "pi_mixer": 0.98,           # placeholder, needs a source
-            "pi_n": 0.995,
-        }
+
+        "T0": 288.15,           # K, ISA sea level
+        "P0": 101325,           # Pa, ISA sea level
+        "gamma_c": 1.4,
+        "gamma_t": 1.33,
+        "cp_c": 1004.8,         # J/(kg K)
+        "cp_t": 1155.6,         # J/(kg K)
+        "H_b": 42.8e6,         # J/kg
+        "pi_f": 1.6,            # placeholder
+        "pi_booster": 2.4,
+        "OPR": 33.56,
+        "alpha": 5.707,
+        "T_t4": 1600,            # K, placeholder
+        "e_f": 0.89,
+        "e_c": 0.90,
+        "e_t": 0.89,
+        "eta_b": 0.99,
+        "eta_m": 0.99,
+        "pi_b": 0.95,
+        "pi_mixer": 0.98,           # placeholder, needs a source
+        "pi_n": 0.995,
+
+    }
 
     pi_f = solve_pi_f(inputs)
     inputs["pi_f"] = pi_f
@@ -140,6 +146,7 @@ def test_calibrate_Tt4():
     """
 
     inputs = {
+
         "T0": 288.15,           # K, ISA sea level
         "P0": 101325,           # Pa, ISA sea level
         "gamma_c": 1.4,
@@ -160,6 +167,7 @@ def test_calibrate_Tt4():
         "pi_b": 0.95,
         "pi_mixer": 0.98,           # placeholder, needs a source
         "pi_n": 0.995,
+
     }
 
     T_t4 = calibrate_Tt4(inputs, 0.67208 / 68631.6)
@@ -205,7 +213,7 @@ def test_off_design_at_takeoff():
         "pi_mixer": 0.98,
         "pi_n": 0.995,
             
-        }
+    }
 
     thrust = 68631.586
     fuel_flow = 0.6720777
@@ -239,28 +247,28 @@ def test_validation_regression():
 
     inputs = { 
             
-            "T0": 288.15,
-            "P0": 101325,
-            "gamma_c": 1.4,
-            "gamma_t": 1.33,
-            "cp_c": 1004.8,
-            "cp_t": 1155.6,
-            "H_b": 42.8e6,
-            "pi_f": 1.6,            # placeholder, solved below
-            "pi_booster": 2.4,
-            "OPR": 33.5597,
-            "alpha": 5.70668,
-            "T_t4": 1600,           # placeholder, calibrated below
-            "e_f": 0.89,
-            "e_c": 0.90,
-            "e_t": 0.89,
-            "eta_b": 0.99,
-            "eta_m": 0.99,
-            "pi_b": 0.95,
-            "pi_mixer": 0.98,
-            "pi_n": 0.995,
+        "T0": 288.15,
+        "P0": 101325,
+        "gamma_c": 1.4,
+        "gamma_t": 1.33,
+        "cp_c": 1004.8,
+        "cp_t": 1155.6,
+        "H_b": 42.8e6,
+        "pi_f": 1.6,            # placeholder, solved below
+        "pi_booster": 2.4,
+        "OPR": 33.5597,
+        "alpha": 5.70668,
+        "T_t4": 1600,           # placeholder, calibrated below
+        "e_f": 0.89,
+        "e_c": 0.90,
+        "e_t": 0.89,
+        "eta_b": 0.99,
+        "eta_m": 0.99,
+        "pi_b": 0.95,
+        "pi_mixer": 0.98,
+        "pi_n": 0.995,
                 
-            }
+    }
 
     thrust = 68631.586
     inputs["T_t4"] = calibrate_Tt4(inputs, 0.6720777 / thrust)
@@ -286,24 +294,24 @@ def test_cycle_pw814ga_real():
 
     inputs = { 
             
-            "T0": 288.15,
-            "P0": 101325,
-            "H_b": 42.8e6,
-            "pi_f": 1.6,            # placeholder, solved below
-            "pi_booster": 2.4,
-            "OPR": 33.5597,
-            "alpha": 5.70668,
-            "T_t4": 1600,           # placeholder, calibrated below
-            "e_f": 0.89,
-            "e_c": 0.90,
-            "e_t": 0.89,
-            "eta_b": 0.99,
-            "eta_m": 0.99,
-            "pi_b": 0.95,
-            "pi_mixer": 0.98,
-            "pi_n": 0.995,
+        "T0": 288.15,
+        "P0": 101325,
+        "H_b": 42.8e6,
+        "pi_f": 1.6,            # placeholder, solved below
+        "pi_booster": 2.4,
+        "OPR": 33.5597,
+        "alpha": 5.70668,
+        "T_t4": 1600,           # placeholder, calibrated below
+        "e_f": 0.89,
+        "e_c": 0.90,
+        "e_t": 0.89,
+        "eta_b": 0.99,
+        "eta_m": 0.99,
+        "pi_b": 0.95,
+        "pi_mixer": 0.98,
+        "pi_n": 0.995,
                 
-            }
+    }
 
     r = cycle_pw814ga_real(inputs)
 
@@ -315,3 +323,35 @@ def test_cycle_pw814ga_real():
     assert r["choked"] == True
     assert r["specific_thrust"] == approx(407.775, rel=1e-4)
     assert r["specific_fuel_consumption"] == approx(8.4633e-6, rel=1e-4)
+
+def tes_reference_point_real():
+
+    """Tests real gas properties reference point function.
+    """
+
+    inputs = { 
+                
+        "T0": 288.15,
+        "P0": 101325,
+        "H_b": 42.8e6,
+        "pi_f": 1.6,            # placeholder, solved below
+        "pi_booster": 2.4,
+        "OPR": 33.5597,
+        "alpha": 5.70668,
+        "T_t4": 1600,           # placeholder, calibrated below
+        "e_f": 0.89,
+        "e_c": 0.90,
+        "e_t": 0.89,
+        "eta_b": 0.99,
+        "eta_m": 0.99,
+        "pi_b": 0.95,
+        "pi_mixer": 0.98,
+        "pi_n": 0.995,
+                    
+    }
+
+    ref = reference_point_real(inputs, 68631.586)
+
+    assert ref["T_t4"] == approx(1578.42, rel=1e-5)
+    assert ref["m_core"] == approx(30.0000, rel=1e-4)
+    assert ref["A9"] == approx(0.61898, rel=1e-4)

@@ -353,6 +353,31 @@ def reference_point(inputs, thrust):
 
     return ref
 
+def reference_point_real(inputs, thrust):
+
+    """Real gas takeoff values for off design.
+
+    inputs must already hold the calibrated T_t4 and solved pi_f.
+    """
+    r = cycle_pw814ga_real(inputs)
+    alpha = inputs["alpha"]
+
+    m_dot0 = thrust / r["specific_thrust"]
+    m_core = m_dot0 / (1 + alpha)
+
+    # nozzle area: total nozzle flow / flow per square metre
+    A9 = m_core * (1 + r["f"] + alpha) / r["mass_flux"]
+
+    ref = dict(r)
+    ref["T_t4"] = inputs["T_t4"]
+    ref["pi_f"] = inputs["pi_f"]
+    ref["m_core"] = m_core
+    ref["A9"] = A9
+    ref["dh_fan"] = h(r["T_t13"], 0) - h(inputs["T0"], 0)
+    ref["dh_booster"] = h(r["T_t25"], 0) - h(r["T_t13"], 0)
+    
+    return ref
+
 def off_design(inputs, ref, T_t4, guess):
 
     """Engine at a new Tt4 with fixed hardware (part power).
@@ -614,6 +639,7 @@ def cycle_pw814ga_real(inputs):
         
         "pi_hpt": pi_hpt,
         "P_t9": P_t9,
+        "mass_flux": mass_flux,
     }
 
 
