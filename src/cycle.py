@@ -490,3 +490,131 @@ def throttle(inputs, ref, target_thrust, guess, low, high):
     T_t4 = brentq(mismatch, low, high)
 
     return off_design(inputs, ref, T_t4, guess)
+
+def cycle_pw814ga_real(inputs):
+
+    """Runs a full cycle analysis using real gas properties
+    for the mixed exhaust PW814GA engine, in SI units.
+
+    Inputs:
+    - Freestream temperature, T0 [K]
+    - Freestream pressure, P0 [Pa]
+    - Engine bypass ratio, alpha
+    - Fan pressure ratio, pi_f
+    - Booster pressure ratio, pi_booster
+    - Compressor polytropic efficiency, e_c
+    - Fan polytropic efficiency, e_f
+    - Overall pressure ratio, OPR
+    - Turbine inlet stagnation temperature, T_t4 [K]
+    - Fuel heat of reaction, H_b [J/kg]
+    - Burner efficiency, eta_b
+    - Burner pressure ratio, pi_b
+    - Engine mechanical efficiency, eta_m
+    - Turbine polytropic efficiency, e_t
+    - Mixer pressure ratio, pi_mixer
+    - Core nozzle pressure ratio, pi_n
+    """
+
+    T0 = inputs["T0"]
+    P0 = inputs["P0"]
+    alpha = inputs["alpha"]
+    pi_f = inputs["pi_f"]
+    pi_booster = inputs["pi_booster"]
+    e_c = inputs["e_c"]
+    e_f = inputs["e_f"]
+    OPR = inputs["OPR"]
+    T_t4 = inputs["T_t4"]
+    H_b = inputs["H_b"]
+    eta_b = inputs["eta_b"]
+    pi_b = inputs["pi_b"]
+    eta_m = inputs["eta_m"]
+    e_t = inputs["e_t"]
+    pi_mixer = inputs["pi_mixer"]
+    pi_n = inputs["pi_n"]
+
+    T_t2 = T0
+    P_t2 = P0
+
+    T_t13, eta_f = compress_real(T_t2, pi_f, e_f)
+    P_t13 = P_t2 * pi_f
+
+    T_t25, eta_booster = compress_real(T_t13, pi_booster, e_c)
+    P_t25 = P_t13 * pi_booster
+
+    pi_hpc = OPR / (pi_f * pi_booster)
+    T_t3, eta_c = compress_real(T_t25, pi_hpc, e_c)
+    P_t3 = P_t25 * pi_hpc
+
+    f = burner_real(T_t3, T_t4, eta_b, H_b)
+
+    P_t4 = P_t3 * pi_b
+
+    hpt_work = h(T_t3, 0) - h(T_t25, 0)
+
+    h_45 = h(T_t4, f) - hpt_work / (eta_m * (1 + f))
+    T_t45 = T_from_h(h_45, f)
+
+    pi_hpt, eta_hpt = expand_real(T_t4, T_t45, e_t, f)
+
+    P_t45 = P_t4 * pi_hpt
+
+    lpt_work = (1 + alpha) * (h(T_t13, 0) - h(T0, 0)) + (h(T_t25, 0) - h(T_t13, 0))
+
+    h_5 = h(T_t45, f) - lpt_work / (eta_m * (1 + f))
+    T_t5 = T_from_h(h_5, f)
+    
+    pi_lpt, eta_lpt = expand_real(T_t45, T_t5, e_t, f)
+    
+    P_t5 = P_t45 * pi_lpt
+
+    T_t16 = T_t13
+    P_t16 = P_t13
+
+    T_t6A, P_t6A, f_6A = mixer_real(alpha, f, T_t5, T_t16, P_t5, pi_mixer)
+
+    P_t9 = P_t6A * pi_n
+
+    if P_t9 / P0 < 1:
+
+        raise ValueError("Nozzle pressure below ambient: no flow possible")
+
+    V9, T9, P9, choked, mass_flux = nozzle_real(P_t9, T_t6A, P0, f_6A)
+
+    specific_thrust = (1 + f / (1 + alpha)) * (V9 + (P9 - P0) / mass_flux)
+
+    specific_fuel_consumption = (f / (1 + alpha)) / specific_thrust
+
+    results = {
+        # front end
+        "T_t13": T_t13,
+        "P_t13": P_t13,
+        "T_t25": T_t25,
+        "P_t25": P_t25,
+        "T_t3": T_t3,
+        "P_t3": P_t3,
+        # burner
+        "f": f,
+        "P_t4": P_t4,
+        # turbines
+        "T_t45": T_t45,
+        "P_t45": P_t45,
+        "T_t5": T_t5,
+        "P_t5": P_t5,
+        # mixer
+        "Pt16_over_Pt6": P_t16 / P_t5,
+        "T_t6A": T_t6A,
+        "P_t6A": P_t6A,
+        # nozzle
+        "choked": choked,
+        "T9": T9,
+        "V9": V9,
+        # performance
+        "specific_thrust": specific_thrust,
+        "specific_fuel_consumption": specific_fuel_consumption,
+        
+        "pi_hpt": pi_hpt,
+        "P_t9": P_t9,
+    }
+
+
+    return results

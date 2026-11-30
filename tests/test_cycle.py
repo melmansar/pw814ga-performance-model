@@ -1,5 +1,5 @@
 from pytest import approx
-from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4, off_design, reference_point, throttle
+from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4, off_design, reference_point, throttle, cycle_pw814ga_real
 
 def test_cycle_mattingly():
 
@@ -277,3 +277,41 @@ def test_validation_regression():
         T_high = result["T_t4"]
 
         assert result["fuel_flow"] == approx(fuel_expected, rel=1e-4)
+
+def test_cycle_pw814ga_real():
+
+    """Tests real gas properties PW814GA cycle functions
+    using known inputs and outputs.
+    """
+
+    inputs = { 
+            
+            "T0": 288.15,
+            "P0": 101325,
+            "H_b": 42.8e6,
+            "pi_f": 1.6,            # placeholder, solved below
+            "pi_booster": 2.4,
+            "OPR": 33.5597,
+            "alpha": 5.70668,
+            "T_t4": 1600,           # placeholder, calibrated below
+            "e_f": 0.89,
+            "e_c": 0.90,
+            "e_t": 0.89,
+            "eta_b": 0.99,
+            "eta_m": 0.99,
+            "pi_b": 0.95,
+            "pi_mixer": 0.98,
+            "pi_n": 0.995,
+                
+            }
+
+    r = cycle_pw814ga_real(inputs)
+
+    assert r["T_t3"] == approx(849.42, rel=1e-4)
+    assert r["f"] == approx(0.023146, rel=1e-4)
+    assert r["T_t45"] == approx(1259.59, rel=1e-4)
+    assert r["T_t5"] == approx(911.23, rel=1e-4)
+    assert r["Pt16_over_Pt6"] == approx(0.74234, rel=1e-4)
+    assert r["choked"] == True
+    assert r["specific_thrust"] == approx(407.775, rel=1e-4)
+    assert r["specific_fuel_consumption"] == approx(8.4633e-6, rel=1e-4)
