@@ -1,4 +1,4 @@
-from src.cycle import solve_pi_f, calibrate_Tt4, cycle_pw814ga, reference_point, throttle
+from src.cycle import solve_pi_f, calibrate_Tt4, cycle_pw814ga, reference_point, throttle, cycle_pw814ga_real
 
 inputs = {
             "T0": 288.15,           # K, ISA sea level
@@ -59,3 +59,11 @@ for fraction, fuel_real in databank.items():
     print(f"{fraction:.0%}: Tt4 = {result['T_t4']:.1f} K, "
           f"fuel = {result['fuel_flow']:.4f} kg/s, "
           f"databank = {fuel_real:.4f}, error = {error:+.1f}%")
+
+inputs_real = dict(inputs)
+
+inputs_real["T_t4"] = calibrate_Tt4(inputs_real, 0.6720777 / 68631.586, cycle_func=cycle_pw814ga_real)
+inputs_real["pi_f"] = solve_pi_f(inputs_real, cycle_func=cycle_pw814ga_real)
+r_real = cycle_pw814ga_real(inputs_real)
+
+print("REAL GAS: Tt4 =", inputs_real["T_t4"], " pi_f =", inputs_real["pi_f"], " Tt45 =", r_real["T_t45"])

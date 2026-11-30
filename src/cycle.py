@@ -292,7 +292,7 @@ def cycle_pw814ga(inputs):
 
     return results
 
-def solve_pi_f(inputs, low=1.05, high=2.5):
+def solve_pi_f(inputs, low=1.05, high=2.5, cycle_func=cycle_pw814ga):
 
     """Find the fan pressure ratio that makes P_t16 = P_t6 at the mixer.
 
@@ -305,13 +305,13 @@ def solve_pi_f(inputs, low=1.05, high=2.5):
         trial = dict(inputs)
         trial["pi_f"] = pi_f
         try:
-            return cycle_pw814ga(trial)["Pt16_over_Pt6"] - 1
+            return cycle_func(trial)["Pt16_over_Pt6"] - 1
         except ValueError:
             return 1.0      # far too high: bypass swamps the core
 
     return brentq(mismatch, low, high)
 
-def calibrate_Tt4(inputs, target_S, low=1300, high=1800):
+def calibrate_Tt4(inputs, target_S, low=1300, high=1800, cycle_func=cycle_pw814ga):
 
     """Find T_t4 so the model's specific fuel consumption (S) matches the databank at takeoff.
 
@@ -322,8 +322,8 @@ def calibrate_Tt4(inputs, target_S, low=1300, high=1800):
     def mismatch(T_t4):
         trial = dict(inputs)
         trial["T_t4"] = T_t4
-        trial["pi_f"] = solve_pi_f(trial)
-        return cycle_pw814ga(trial)["specific_fuel_consumption"] - target_S
+        trial["pi_f"] = solve_pi_f(trial, cycle_func=cycle_func)
+        return cycle_func(trial)["specific_fuel_consumption"] - target_S
 
     return brentq(mismatch, low, high)
 

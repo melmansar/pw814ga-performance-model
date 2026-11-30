@@ -105,6 +105,12 @@ every component the PW814GA shares with it (all except the mixer).
   the mixed exhaust turbofan section and cite the page.
 * Source and range for how the core pressure ratio splits between
   the booster and the high pressure compressor.
+* With real gas, the calibrated Tt45 is 1243.8 K (970.6 C), above
+  the 965 C ITT limit on a standard day, when the real engine should
+  have margin. Likely causes: no cooling air in the model (cooling
+  air mixing into the turbine gas would lower this temperature), and
+  the ITT probe location is unknown (it may be downstream of station
+  45). Recheck after the cooling air upgrade.
 
 
 3. MODELING ASSUMPTIONS
@@ -158,3 +164,17 @@ every component the PW814GA shares with it (all except the mixer).
   1397 K, because S has a minimum near 1225 K. The lower one needs
   pi_f near 1.13 and a much larger engine, so it is rejected. The
   calibration searches 1300 to 1800 K.
+* Real gas properties: cp, h and phi vary with temperature and fuel
+  to air ratio, from Mattingly Eqs. 2-68 to 2-72 and Table 2-4
+  (p. 106), checked against Appendix D (p. 868). Compression and
+  expansion use phi with constant polytropic efficiency (Eqs. 6-30,
+  6-39); burner, spool power balances and mixer use enthalpy; the
+  nozzle uses phi and V = sqrt(2 dh), with the choked state found by
+  solving for exit speed = speed of sound. The constant cp model
+  (cycle_pw814ga) is kept for comparison.
+* With real gas, the calibrated Tt4 rose from 1397 K to 1578 K and
+  pi_f from 1.451 to 1.706. The constant cp burner overstated the
+  energy needed to heat the gas (about 13% more fuel at the same
+  temperatures), so the constant cp engine needed a lower Tt4 to
+  match the databank S. 1578 K is still an effective value: no
+  cooling air, bleed or offtake.
