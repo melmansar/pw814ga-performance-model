@@ -625,7 +625,7 @@ def throttle(inputs, ref, target_thrust, guess, low, high, off_func=off_design):
 
     T_t4 = brentq(mismatch, low, high)
 
-    return off_design(inputs, ref, T_t4, guess)
+    return off_func(inputs, ref, T_t4, guess)
 
 def cycle_pw814ga_real(inputs):
 
