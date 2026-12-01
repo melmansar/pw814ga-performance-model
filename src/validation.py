@@ -1,0 +1,79 @@
+"""Validation runs for the real gas PW814GA model.
+
+Calibrates at takeoff, then predicts fuel flow at 85, 30 and 7%
+thrust and compares with the ICAO databank (UID 01P22PW141).
+Used by the regression test and the sensitivity study.
+"""
+
+from scipy.optimize import brentq
+
+from src.cycle import *
+
+THRUST = 68631.586          # N, databank rated thrust
+FUEL_FLOW = 0.6720777       # kg/s, databank takeoff fuel flow
+DATABANK = {0.85: 0.5556127, 0.30: 0.1983288, 0.07: 0.0696408}
+
+
+def find_thrust_point(inputs, ref, target_thrust, T_start, x_start, step=25):
+
+    """Lower Tt4 in small steps from T_start until thrust drops below
+    target_thrust, then solve exactly inside the last step.
+
+    Small steps keep the off design solver's starting guess close to
+    the answer, which is what makes low power points converge.
+    Returns (results, x) at the target thrust.
+    """
+
+    T_high, x = T_start, x_start
+
+    while True:
+
+        T_low = T_high - step
+        result_low, x_low = off_design_real(inputs, ref, T_low, x)
+
+        if result_low["thrust"] < target_thrust:
+
+            break
+        
+        T_high, x = T_low, x_low
+
+    x_bracket = list(x)
+
+    def mismatch(T_t4):
+
+        result, _ = off_design_real(inputs, ref, T_t4, x_bracket)
+        return result["thrust"] - target_thrust
+
+    T_t4 = brentq(mismatch, T_low, T_high)
+
+    return off_design_real(inputs, ref, T_t4, x_bracket)
+
+
+def validate(inputs, Tt4_low=1300, Tt4_high=1900):
+
+    """Calibrate the real gas model at takeoff and predict fuel flow at
+    85, 30 and 7% thrust.
+
+    Returns (calibrated T_t4 [K], list of 3 errors [%]), where
+    error = 100 * (model - databank) / databank.
+    Raises an error if any point fails to converge.
+    """
+    inputs = dict(inputs)     # copy, so the caller's dictionary isn't changed
+
+    # 1. calibrate at takeoff
+    inputs["T_t4"] = calibrate_Tt4(inputs, FUEL_FLOW / THRUST, low=Tt4_low, high=Tt4_high, cycle_func=cycle_pw814ga_real)
+    inputs["pi_f"] = solve_pi_f(inputs, cycle_func=cycle_pw814ga_real)
+    ref = reference_point_real(inputs, THRUST)
+
+    # 2. step down through the three databank points
+    x = [ref["pi_f"], inputs["alpha"], ref["T_t45"] / ref["T_t4"], ref["T_t5"] / ref["T_t45"], ref["m_core"]]
+    T_t4 = ref["T_t4"]
+    errors = []
+
+    for fraction, fuel_real in DATABANK.items():
+
+        result, x = find_thrust_point(inputs, ref, fraction * THRUST, T_t4, x)
+        T_t4 = result["T_t4"]
+        errors.append(100 * (result["fuel_flow"] - fuel_real) / fuel_real)
+
+    return inputs["T_t4"], errors
