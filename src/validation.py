@@ -14,12 +14,13 @@ FUEL_FLOW = 0.6720777       # kg/s, databank takeoff fuel flow
 DATABANK = {0.85: 0.5556127, 0.30: 0.1983288, 0.07: 0.0696408}
 
 
-def find_thrust_point(inputs, ref, target_thrust, T_start, x_start, step=25):
+def find_thrust_point(inputs, ref, target_thrust, T_start, x_start, step=25, min_step=1):
 
-    """Lower Tt4 in small steps from T_start until thrust drops below
+    """Lower Tt4 in steps from T_start until thrust drops below
     target_thrust, then solve exactly inside the last step.
 
-    Small steps keep the off design solver's starting guess close to
+    If a step fails to converge, the step is halved and retried, down
+    to min_step. Small steps keep the solver's starting guess close to
     the answer, which is what makes low power points converge.
     Returns (results, x) at the target thrust.
     """
@@ -28,13 +29,25 @@ def find_thrust_point(inputs, ref, target_thrust, T_start, x_start, step=25):
 
     while True:
 
-        T_low = T_high - step
-        result_low, x_low = off_design_real(inputs, ref, T_low, x)
+        try:
+
+            T_low = T_high - step
+            result_low, x_low = off_design_real(inputs, ref, T_low, x)
+
+        except (ValueError, RuntimeError):
+
+            step = step / 2
+
+            if step < min_step:
+
+                raise RuntimeError(f"Off design failed below T_t4 = {T_high:.1f} K")
+            
+            continue
 
         if result_low["thrust"] < target_thrust:
 
             break
-        
+
         T_high, x = T_low, x_low
 
     x_bracket = list(x)
@@ -42,12 +55,12 @@ def find_thrust_point(inputs, ref, target_thrust, T_start, x_start, step=25):
     def mismatch(T_t4):
 
         result, _ = off_design_real(inputs, ref, T_t4, x_bracket)
+
         return result["thrust"] - target_thrust
 
     T_t4 = brentq(mismatch, T_low, T_high)
 
     return off_design_real(inputs, ref, T_t4, x_bracket)
-
 
 def validate(inputs, Tt4_low=1300, Tt4_high=1900):
 
