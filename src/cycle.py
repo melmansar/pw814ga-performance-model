@@ -375,7 +375,7 @@ def reference_point_real(inputs, thrust):
     ref["A9"] = A9
     ref["dh_fan"] = h(r["T_t13"], 0) - h(inputs["T0"], 0)
     ref["dh_booster"] = h(r["T_t25"], 0) - h(r["T_t13"], 0)
-    
+
     return ref
 
 def off_design(inputs, ref, T_t4, guess):
@@ -503,13 +503,124 @@ def off_design(inputs, ref, T_t4, guess):
         
     return results, list(x)
 
-def throttle(inputs, ref, target_thrust, guess, low, high):
+def off_design_real(inputs, ref, T_t4, guess):
+
+    """Engine at a new Tt4 with fixed hardware (part power), using real
+    gas properties.
+
+    Method: Mattingly fixed area turbine assumptions (pp. 464 to 465):
+    HPT and LPT inlets choked, written as rules r1 and r2;
+    component efficiencies constant.
+
+    Mixer keeps Pt16 = Pt6. Nozzle area A9 fixed at its takeoff value.
+
+    Unknowns: pi_f, alpha, tau_hpt, tau_lpt, m_core.
+
+    guess: starting values for the unknowns, e.g. the takeoff values.
+    """
+
+    T0, P0 = inputs["T0"], inputs["P0"]
+    e_f, e_c, e_t = inputs["e_f"], inputs["e_c"], inputs["e_t"]
+    eta_b, eta_m, H_b = inputs["eta_b"], inputs["eta_m"], inputs["H_b"]
+    pi_b, pi_mixer, pi_n = inputs["pi_b"], inputs["pi_mixer"], inputs["pi_n"]
+    
+
+    def engine(x):
+
+        pi_f, alpha, tau_hpt, tau_lpt, m_core = x
+
+        # fan
+        T_t13, eta_f = compress_real(T0, pi_f, e_f)
+        P_t13 = P0 * pi_f
+
+        # booster: same shaft as fan, so its temperature rise scales with the fan's
+
+        dh_booster = ref["dh_booster"] * (h(T_t13, 0) - h(T0, 0)) / ref["dh_fan"]
+        T_t25 = T_from_h(h(T_t13, 0) + dh_booster, 0)
+        pi_booster = math.exp(e_c * (phi(T_t25, 0) - phi(T_t13, 0)) / R_gas(0))
+        P_t25 = P_t13 * pi_booster
+
+        # HPC: from the HP power balance
+        # f depends on T_t3 and T_t3 depends on f, so repeat a few times until both settle.
+
+        T_t45 = T_t4 * tau_hpt
+        T_t5 = T_t45 * tau_lpt
+
+        f = ref["f"]
+
+        for _ in range(40):
+
+            h_3 = h(T_t25, 0) + eta_m * (1 + f) * (h(T_t4, f) - h(T_t45, f))
+            T_t3 = T_from_h(h_3, 0)
+            f = burner_real(T_t3, T_t4, eta_b, H_b)
+
+        pi_hpc = math.exp(e_c * (phi(T_t3, 0) - phi(T_t25, 0)) / R_gas(0))
+        P_t3 = P_t25 * pi_hpc
+        P_t4 = P_t3 * pi_b
+
+        # HPT (unknown tau_hpt) and LPT (unknown tau_lpt)
+
+        pi_hpt, eta_hpt = expand_real(T_t4, T_t45, e_t, f)
+        pi_lpt, eta_lpt = expand_real(T_t45, T_t5, e_t, f)
+
+        P_t45 = P_t4 * pi_hpt
+        P_t5 = P_t45 * pi_lpt
+
+        # mixer
+
+        T_t6A, P_t6A, f_6A = mixer_real(alpha, f, T_t5, T_t13, P_t5, pi_mixer)
+
+        # nozzle (same logic as cycle_pw814ga_real)
+        P_t9 = P_t6A * pi_n
+
+        if P_t9 / P0 <= 1:
+
+            P_t9 = 1.0001 * P0   # keep the solver alive while it explores bad guesses
+
+        V9, T9, P9, choked, mass_flux = nozzle_real(P_t9, T_t6A, P0, f_6A)
+
+        m_dot9 = m_core * (1 + f + alpha)
+
+        # the 5 rules (each should be 0)
+        r1 = m_core * (1 + f) / (ref["m_core"] * (1 + ref["f"])) - (P_t4 / ref["P_t4"]) * (ref["T_t4"] / T_t4)**0.5 # HPT inlet choked
+        r2 = m_core * (1 + f) / (ref["m_core"] * (1 + ref["f"])) - (P_t45 / ref["P_t45"]) * (ref["T_t45"] / T_t45)**0.5 # LPT inlet choked
+        r3 = ((1+alpha)*(h(T_t13,0)-h(T0,0)) + (h(T_t25,0)-h(T_t13,0)) - eta_m*(1+f)*(h(T_t45,f)-h(T_t5,f))) / 1e5   # LP spool power balance
+        r4 = P_t13 / P_t5 - 1   # mixer Pt16 = Pt6
+        r5 = (m_dot9 - ref["A9"] * mass_flux) / ref["m_core"]   # nozzle area fixed
+
+        thrust = m_dot9 * V9 + (P9 - P0) * ref["A9"]
+
+        results = {
+
+            "thrust": thrust, 
+            "fuel_flow": m_core * f,
+            "pi_f": pi_f, 
+            "alpha": alpha,
+            "m_core": m_core,
+            "T_t4": T_t4,
+            "T_t45": T_t45,
+            "OPR": P_t3 / P0
+            
+            }
+        
+        return [r1, r2, r3, r4, r5], results
+
+    x = fsolve(lambda x: engine(x)[0], guess)
+    residuals, results = engine(x)
+
+    if max(abs(r) for r in residuals) > 1e-6:
+
+        raise RuntimeError(f"Off design did not converge at T_t4 = {T_t4:.1f} K")
+        
+    return results, list(x)
+
+def throttle(inputs, ref, target_thrust, guess, low, high, off_func=off_design):
 
     """Find the T_t4 that gives target_thrust, and the engine state there."""
 
     def mismatch(T_t4):
 
-        result, x = off_design(inputs, ref, T_t4, guess)
+        result, x = off_func(inputs, ref, T_t4, guess)
         return result["thrust"] - target_thrust
 
     T_t4 = brentq(mismatch, low, high)

@@ -1,5 +1,5 @@
 from pytest import approx
-from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4, off_design, reference_point, throttle, cycle_pw814ga_real, reference_point_real
+from src.cycle import cycle, cycle_pw814ga, solve_pi_f, calibrate_Tt4, off_design, reference_point, throttle, cycle_pw814ga_real, reference_point_real, off_design_real
 
 def test_cycle_mattingly():
 
@@ -361,3 +361,60 @@ def test_reference_point_real():
     assert ref["T_t4"] == approx(1578.42, rel=1e-5)
     assert ref["m_core"] == approx(30.0000, rel=1e-4)
     assert ref["A9"] == approx(0.61898, rel=1e-4)
+
+def test_off_design_real_at_takeoff():
+
+    """At the takeoff Tt4, off design must give back the takeoff point.
+
+    The solver starts 3% away from the answer, so this checks that it
+    really converges, not just that it accepts the right answer.
+
+    Uses off design function with real gas properties.
+    """
+
+    inputs = { 
+        
+        "T0": 288.15,
+        "P0": 101325,
+        "gamma_c": 1.4,
+        "gamma_t": 1.33,
+        "cp_c": 1004.8,
+        "cp_t": 1155.6,
+        "H_b": 42.8e6,
+        "pi_f": 1.6,            # placeholder, solved below
+        "pi_booster": 2.4,
+        "OPR": 33.5597,
+        "alpha": 5.70668,
+        "T_t4": 1600,           # placeholder, calibrated below
+        "e_f": 0.89,
+        "e_c": 0.90,
+        "e_t": 0.89,
+        "eta_b": 0.99,
+        "eta_m": 0.99,
+        "pi_b": 0.95,
+        "pi_mixer": 0.98,
+        "pi_n": 0.995,
+            
+    }
+
+    thrust = 68631.586
+    fuel_flow = 0.6720777
+
+    inputs["T_t4"] = calibrate_Tt4(inputs, fuel_flow / thrust, cycle_func=cycle_pw814ga_real)
+    inputs["pi_f"] = solve_pi_f(inputs, cycle_func=cycle_pw814ga_real)
+    ref = reference_point_real(inputs, thrust)
+
+    # takeoff values of the 4 unknowns
+    tau_hpt_ref = ref["T_t45"] / ref["T_t4"]
+    tau_lpt_ref = ref["T_t5"] / ref["T_t45"]
+    exact = [ref["pi_f"], inputs["alpha"], tau_hpt_ref, tau_lpt_ref, ref["m_core"]]
+
+    # start 3% off
+    guess = [0.97 * v for v in exact]
+
+    result, x = off_design_real(inputs, ref, ref["T_t4"], guess)
+
+    assert result["thrust"] == approx(thrust, rel=1e-5)
+    assert result["fuel_flow"] == approx(fuel_flow, rel=1e-5)
+    assert result["pi_f"] == approx(ref["pi_f"], rel=1e-5)
+    assert result["alpha"] == approx(inputs["alpha"], rel=1e-5)
