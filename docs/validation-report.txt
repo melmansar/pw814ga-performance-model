@@ -11,6 +11,11 @@ VALIDATION REPORT: PW814GA PERFORMANCE MODEL
    The model was then used to predict fuel flow at 85, 30 and 7%
    thrust without any retuning. Tolerances are in section 3.
 
+   This report covers two versions of the model. Version 1 uses
+   constant specific heats (sections 1 to 7). Version 2 uses real gas
+   properties (section 8). Both were tested against the same databank
+   points and the same tolerances.
+
 2. METHOD
    Off design points were solved using Mattingly's fixed area turbine
    assumptions (pp. 464 to 465). The engine hardware was held fixed
@@ -87,6 +92,8 @@ VALIDATION REPORT: PW814GA PERFORMANCE MODEL
    I plan to add real gas properties to the model. If the idle error
    shrinks, that would support the specific heat explanation.
 
+   This hypothesis was tested in version 2 (section 8).
+
 6. LIMITATIONS
    What the model leaves out:
    * No turbine cooling air, bleed air or power offtake. A real
@@ -138,3 +145,74 @@ VALIDATION REPORT: PW814GA PERFORMANCE MODEL
 
    The last three lines of the output are the validation results in
    section 4. To run the unit tests: python -m pytest
+
+8. VERSION 2: REAL GAS PROPERTIES
+
+8.1 What changed
+   Specific heat, enthalpy and the entropy function now vary with
+   temperature and fuel to air ratio, using Mattingly's polynomials
+   (Section 2-11, Table 2-4). Energy balances in the burner, spool
+   power balances and mixer use enthalpy, and compressions and
+   expansions use the entropy function with constant polytropic
+   efficiency. Everything else is the same as version 1. Off design
+   now treats both turbine inlets as choked, written as two rules,
+   instead of holding the HP turbine ratios fixed.
+
+8.2 Calibration
+   Calibrating to the same takeoff point gave Tt4 = 1578.4 K (was
+   1397 K), fan pressure ratio 1.706 (was 1.451) and total mass flow
+   201.2 kg/s (was 251.7 kg/s). Tt4 rose because the constant cp
+   burner overstated the energy needed to heat the gas, so version 1
+   burned extra fuel at any given Tt4 and needed a lower Tt4 to match
+   the databank fuel consumption. 1578 K is still an effective value,
+   since the model has no cooling air, bleed or power offtake.
+
+8.3 Results
+   Thrust          Tt4      Model fuel   Databank    Error   Tolerance  Result
+                   [K]      [kg/s]       [kg/s]
+   100% (68.63 kN) 1578.4   0.6721       0.6721      0.0%    -          calibrated
+    85% (58.34 kN) 1503.5   0.5476       0.5556     -1.4%    5%         pass
+    30% (20.59 kN) 1082.5   0.1633       0.1983    -17.7%    10%        FAIL
+     7% (4.80 kN)   736.3   0.0463       0.0696    -33.5%    20%        FAIL
+
+   These results were reproduced by a second, independent
+   implementation of the same equations.
+
+8.4 What the results mean
+   Version 1 passed partly because two errors cancelled. The constant
+   cp burner formula overstated the energy needed to heat the gas, so
+   it predicted too much fuel (about 13% at the same temperatures).
+   At the same time, the model holds component efficiencies constant,
+   while real components lose efficiency at part power, so the model
+   engine is too efficient and predicts too little fuel. In version 1
+   these pulled in opposite directions and the results looked good.
+
+   Real gas properties removed the first error and exposed the
+   second. The model now underpredicts fuel flow, and the error grows
+   as thrust drops, which is the pattern expected from constant
+   efficiencies. At idle, lower combustion efficiency and accessory
+   loads in the real engine likely add to the gap.
+
+   The idle hypothesis in section 5 was half right. Constant specific
+   heats did push fuel up, mainly through the burner formula, at every
+   power setting and not only at idle. But the prediction that the
+   idle error would shrink was wrong: removing constant cp exposed a
+   larger error in the other direction, from constant component
+   efficiencies.
+
+   The tolerances were not changed after seeing these results.
+
+8.5 Other findings
+   With real gas, the calibrated HP turbine exit temperature is
+   1243.8 K (970.6 C), above the 965 C ITT limit, on a standard day
+   when the real engine should have margin. Likely causes are the
+   missing cooling air, which would lower this temperature, and the
+   unknown location of the ITT probes.
+
+8.6 Next step
+   Add component maps so efficiency changes with operating point,
+   then rerun this validation. Cooling air would follow.
+
+8.7 How to reproduce
+   Commit aa10c6c, same commands as section 7. The validation results
+   are the lines after "REAL GAS VALIDATION" in the output.
