@@ -100,11 +100,6 @@ every component the PW814GA shares with it (all except the mixer).
 * The ITT table on page 9 lists the PW814GA and PW815GA together.
   Confirm that 965 C and 956 C apply to the PW814GA row (the 975 C
   starting limit may belong to the PW815GA).
-* Exact mixer pressure condition used by Mattingly (stagnation or
-  static pressure balance, Mach number at mixer entry). Find it in
-  the mixed exhaust turbofan section and cite the page.
-* Source and range for how the core pressure ratio splits between
-  the booster and the high pressure compressor.
 * With real gas, the calibrated Tt45 is 1243.8 K (970.6 C), above
   the 965 C ITT limit on a standard day, when the real engine should
   have margin. Likely causes: no cooling air in the model (cooling
@@ -127,8 +122,8 @@ every component the PW814GA shares with it (all except the mixer).
   ITT is not set equal to 965 C at the design point.
 * Fan pressure ratio is not guessed. It is solved from pressure
   balance at the mixer: the bypass and core streams must have about
-  the same pressure where they meet (method from Mattingly, page to
-  be cited). The split of the remaining core pressure ratio between
+  the same pressure where they meet (Mattingly Eq. 7-91, p. 424). 
+  The split of the remaining core pressure ratio between
   the booster and the high pressure compressor is fixed at a textbook
   value with a range.
 * Component efficiencies (fan, booster, compressors, turbines) are
@@ -178,3 +173,16 @@ every component the PW814GA shares with it (all except the mixer).
   temperatures), so the constant cp engine needed a lower Tt4 to
   match the databank S. 1578 K is still an effective value: no
   cooling air, bleed or offtake.
+* Mixer model: mixed temperature and gas properties from an energy
+  balance (Mattingly Eqs. 7-73, 7-74, p. 420); mixed stagnation
+  pressure Pt6A = Pt6 x pi_M, one lumped loss instead of the full
+  momentum balance (Eqs. 7-69 to 7-81). Pt16 = Pt6 is held at every
+  power setting.
+* Mixer loss pi_M: nominal 0.98 (set 19 November, before results).
+  Monte Carlo range 0.95 to 0.98, from the frictional loss values
+  Mattingly uses (pi_M,max: 0.98 p. 429, 0.96 p. 556, 0.95 and 0.96
+  in chapter 7 problems pp. 456 to 460; Eq. 7-68, p. 419). These
+  cover friction only. The model's single pi_M also stands in for the
+  ideal mixing loss, which would lower it further, so the range may
+  be optimistic. The sensitivity study shows pi_M is the second most
+  important input at part power.
