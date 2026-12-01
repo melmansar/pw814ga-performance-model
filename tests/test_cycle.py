@@ -286,6 +286,60 @@ def test_validation_regression():
 
         assert result["fuel_flow"] == approx(fuel_expected, rel=1e-4)
 
+def test_validation_regression_real():
+
+    """Locks in the real gas validation results from commit aa10c6c.
+    30% and 7% fail their tolerances; this records the current model,
+    not a pass. If a model change moves these, update the numbers here
+    and in docs/validation-report.txt together.
+    """
+
+    inputs = { 
+            
+        "T0": 288.15,
+        "P0": 101325,
+        "gamma_c": 1.4,
+        "gamma_t": 1.33,
+        "cp_c": 1004.8,
+        "cp_t": 1155.6,
+        "H_b": 42.8e6,
+        "pi_f": 1.6,            # placeholder, solved below
+        "pi_booster": 2.4,
+        "OPR": 33.5597,
+        "alpha": 5.70668,
+        "T_t4": 1600,           # placeholder, calibrated below
+        "e_f": 0.89,
+        "e_c": 0.90,
+        "e_t": 0.89,
+        "eta_b": 0.99,
+        "eta_m": 0.99,
+        "pi_b": 0.95,
+        "pi_mixer": 0.98,
+        "pi_n": 0.995,
+                
+    }
+
+    thrust = 68631.586
+    fuel_flow = 0.6720777
+
+    inputs["T_t4"] = calibrate_Tt4(inputs, fuel_flow / thrust, cycle_func=cycle_pw814ga_real)
+    inputs["pi_f"] = solve_pi_f(inputs, cycle_func=cycle_pw814ga_real)
+    ref = reference_point_real(inputs, thrust)
+
+    x = [ref["pi_f"], inputs["alpha"], ref["T_t45"] / ref["T_t4"], ref["T_t5"] / ref["T_t45"], ref["m_core"]]
+    
+    T_high = ref["T_t4"]
+
+    expected = {0.85: 0.547560, 0.30: 0.163282, 0.07: 0.046325}
+
+    for fraction, fuel_expected in expected.items():
+
+        result, x = throttle(inputs, ref, fraction * thrust, x, 650, T_high, off_func=off_design_real)
+        
+        T_high = result["T_t4"]
+
+        assert result["fuel_flow"] == approx(fuel_expected, rel=1e-4)
+
 def test_cycle_pw814ga_real():
 
     """Tests real gas properties PW814GA cycle functions
