@@ -12,8 +12,7 @@ eta_b = 0.98                   1560.3    -1.40   -17.25   -32.31
 pi_n = 0.98                    1553.6    -0.96   -13.30   -22.76
 pi_booster = 2.0               1578.4    -1.45   -17.58   -32.64
 pi_booster = 2.8               1578.4    -1.44   -17.71   -34.10
-pi_mixer = 0.97                1561.9    -1.13   -14.77   -26.33
-pi_mixer = 0.99                1593.8    -1.75   -20.39   -40.28
+pi_mixer = 0.95                1524.5    -0.40    -8.22   -10.47
 
 Sources for the ranges:
   e_f: 0.86 to 0.89, Mattingly Table 6-2, levels 3 to 4
@@ -23,4 +22,4 @@ Sources for the ranges:
   eta_b: 0.98 to 0.99, Mattingly Table 6-2, levels 3 to 4
   pi_n: 0.98 to 0.995, Mattingly Table 6-2, levels 3 to 4 (type D)
   pi_booster: 2.0 to 2.8, Mattingly Table 9-6, lower half
-  pi_mixer: 0.97 to 0.99, NO SOURCE YET: placeholder range
+  pi_mixer: 0.95 to 0.98, Mattingly pi_M,max pp. 429, 556 (friction only)

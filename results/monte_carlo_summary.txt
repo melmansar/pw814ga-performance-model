@@ -1,0 +1,8 @@
+MONTE CARLO STUDY: REAL GAS PW814GA MODEL
+200 converged runs of 200 (seed 1); inputs uniform in RANGES.
+Error = (model - databank) / databank, in %.
+
+point       min    5th %   median   95th %      max  within tolerance
+85%       -1.18    -0.88    -0.26     0.77     1.26  100.0% of runs (tol 5%)
+30%      -15.40   -12.50    -6.88     2.63     7.08   75.5% of runs (tol 10%)
+7%       -27.74   -20.35    -5.50    19.10    30.69   91.5% of runs (tol 20%)
