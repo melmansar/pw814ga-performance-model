@@ -131,7 +131,7 @@ VALIDATION REPORT: PW814GA PERFORMANCE MODEL
      been checked at altitude or in cruise.
    * Small errors do not prove every assumption is right, because
      errors from different assumptions can partly cancel. The Monte
-     Carlo study (to come) will show how much the results depend on
+     Carlo study in Section 9 shows how much the results depend on
      the uncertain inputs.
 
 7. HOW TO REPRODUCE
@@ -216,3 +216,87 @@ VALIDATION REPORT: PW814GA PERFORMANCE MODEL
 8.7 How to reproduce
    Commit aa10c6c, same commands as section 7. The validation results
    are the lines after "REAL GAS VALIDATION" in the output.
+
+9. SENSITIVITY AND UNCERTAINTY (VERSION 2)
+
+9.1 Why
+   Version 2 fails at 30% and 7% thrust at the nominal inputs. Most
+   inputs are textbook values, not PW814GA data, so this section asks
+   how much the result depends on them, and whether the real engine
+   falls inside the model's uncertainty.
+
+9.2 Method
+   Ranges come from the sources in the assumptions log: Mattingly
+   Table 6-2 levels 3 to 4 for efficiencies and losses, Table 9-6 for
+   the booster, and Mattingly's frictional mixer loss values for pi_M.
+   Every run is recalibrated at takeoff first, then predicts the three
+   validation points. Scripts: run_sensitivity.py and
+   run_monte_carlo.py.
+
+   One at a time: each input set to the end of its range, the others
+   at nominal.
+
+   Monte Carlo: 200 runs, every uncertain input drawn uniformly
+   within its range at the same time (seed 1, so the runs can be
+   repeated exactly). All 200 converged.
+
+9.3 One at a time results (change in the 30% error from nominal)
+   Mixer loss pi_M 0.98 to 0.95        9.5 points
+   Nozzle loss pi_n 0.995 to 0.98      4.4
+   Turbine e_t 0.89 to 0.87            2.0
+   Compressor e_c 0.90 to 0.88         1.5
+   Fan e_f 0.89 to 0.86                1.0
+   Burner pi_b, eta_b                  0.4
+   Booster pressure ratio 2.0 to 2.8   0.1
+   Full table: results/sensitivity.txt
+
+   The two largest are pressure losses at the back of the engine. At
+   part power the nozzle pressure ratio is close to 1, so a small
+   pressure loss is a large share of the pressure actually driving
+   the flow. The booster pressure ratio barely matters, as expected,
+   because the overall pressure ratio is fixed.
+
+9.4 Monte Carlo results
+   Point   Nominal   Middle 90% of runs    Median   Runs within tolerance
+   85%     -1.4%     -0.9% to +0.8%        -0.3%    100%
+   30%     -17.7%    -12.5% to +2.6%       -6.9%     75.5%
+   7%      -33.5%    -20.4% to +19.1%      -5.5%     91.5%
+   Full results: results/monte_carlo_summary.txt and monte_carlo.csv
+
+9.5 What this means
+   The nominal inputs are the best case for every component at once:
+   level 4 is the top of Table 6-2, and pi_M sits at the top of its
+   range. That makes the nominal engine the most efficient one the
+   sources allow, so it underpredicts fuel at part power. The Monte
+   Carlo can only move inputs down from there, which is why its
+   median is much closer to zero.
+
+   So the result has two parts. At the nominal inputs, set before any
+   results, the model fails at 30% and 7% thrust, and that stands.
+   Across the sourced input uncertainty, the real engine lies inside
+   the model's 90% band at all three points: the model is consistent
+   with the data, but it cannot be validated more tightly than its
+   input uncertainty allows. At part power that uncertainty is large.
+
+   The nominal inputs were not changed after this study. Moving them
+   toward the Monte Carlo median would be tuning to the validation
+   data.
+
+9.6 Limitations of this study
+   * Uniform sampling assumes every value in a range is equally
+     likely.
+   * The mixer loss range covers friction only (section 3 of the
+     assumptions log), so even 0.95 may be optimistic. It is now the
+     most important uncertain input.
+   * Inputs are varied independently; real component qualities may be
+     linked.
+
+9.7 Next step
+   The biggest gain would come from better knowledge of the exhaust
+   side pressure losses, starting with a full momentum mixer model
+   (Mattingly Eqs. 7-69 to 7-81) that predicts the ideal mixing loss
+   instead of assuming it.
+
+9.8 How to reproduce
+   Commit ddebbb3: python run_sensitivity.py and
+   python run_monte_carlo.py (about 20 minutes).
