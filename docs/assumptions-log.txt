@@ -88,9 +88,10 @@ before leaving through a single nozzle.
 1.5 Textbook reference for unit tests
 
 Source: Mattingly, J. D., Elements of Gas Turbine Propulsion, McGraw
-Hill, 1996 (Tata McGraw Hill edition, 2005, sixth reprint 2013).Example 7-6,
-pp. 398 to 400. Separate exhaust turbofan with losses, used to test
-every component the PW814GA shares with it (all except the mixer).
+Hill, 1996 (Tata McGraw Hill edition, 2005, sixth reprint 2013).
+Example 7-6, pp. 398 to 400. Separate exhaust turbofan with losses,
+used to test every component the PW814GA shares with it (all except
+the mixer).
 
 2. OPEN QUESTIONS
 -----------------
